@@ -36,7 +36,8 @@ export function getBenchmarkPointValue(rows, baseRows, dateColumnIndex, isContri
 }
 
 export function getBenchmarkRows(state, indexes, tableId, selections, jstCode) {
-  if (hasCompleteBenchmarkSelection(selections)) {
+  if (hasCompleteBenchmarkSelection(selections)
+      && !(tableId === "C_08.05" && selections.selectedZCode === "qx01")) {
     const indexedRows = getIndexedRowsByCoordinates(state, tableId, selections, jstCode);
     if (indexedRows.length > 0 || state.dataIndexes) return indexedRows;
   }
@@ -66,6 +67,9 @@ function hasCompleteBenchmarkSelection(selections) {
 }
 
 function matchesBenchmarkSelection(row, indexes, axis, selectedCode, tableId, requireBlankZ = false) {
+  if (tableId === "C_08.05" && axis === "z" && selectedCode === "qx01") {
+    return ["", "qx01"].includes(normalizeAxisCode(row[indexes.zAxisRcCode], "z"));
+  }
   if (!selectedCode) {
     return axis === "z" && requireBlankZ
       ? normalizeAxisCode(row[indexes[`${axis}AxisRcCode`]], axis) === ""

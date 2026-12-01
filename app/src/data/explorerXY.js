@@ -36,7 +36,7 @@ export function buildExplorerXYSeries(state, { tableId, yConfigTableId = tableId
   const values = new Map();
   for (const row of getExplorerRowsForTemplate(state, tableId)) {
     const z = normalizeAxisCode(row[indexes.zAxisRcCode], "z");
-    if (zCode ? z !== zCode : blankZ && z !== "") continue;
+    if (zCode ? z !== zCode && !(tableId === "C_08.05" && zCode === "qx01" && z === "") : blankZ && z !== "") continue;
     const raw = String(row[reference.index] ?? "").trim();
     const value = raw ? parseNumericValue(raw, NaN) : NaN;
     if (!Number.isFinite(value)) continue;

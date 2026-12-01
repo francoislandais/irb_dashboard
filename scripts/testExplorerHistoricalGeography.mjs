@@ -27,6 +27,10 @@ const pointsByTemplate = {
   "C_03.00": {
     "4.2": [["x_axis_rc_code", "0010"], ["y_axis_rc_code", "0070"]],
     "3.2": [["x_axis_rc_code", "0010"]]
+  },
+  "C_08.05": {
+    "4.2": [["x_axis_rc_code", "0010"], ["y_axis_rc_code", "0010"], ["z_axis_rc_code", "qx01"], ["z_axis_rc_code", "qx2023"]],
+    "3.2": [["x_axis_rc_code", "0010"], ["y_axis_rc_code", "0010"]]
   }
 };
 
@@ -67,5 +71,9 @@ for (const tableId of ["C_09.01", "C_09.02", "C_09.04", "C_33.00"]) {
 }
 assert.equal(check("C_03.00", "y", "0070")[1].isTaxonomyUnavailable, true,
   "a genuinely new code must remain unavailable in an older taxonomy");
+assert.equal(check("C_08.05", "y", "0010", "qx01")[1].value, 2,
+  "the new all-exposures tab must retain the old unsegmented backtest");
+assert.equal(check("C_08.05", "y", "0010", "qx2023")[1].isTaxonomyUnavailable, true,
+  "a new portfolio-specific backtest must not acquire the old total");
 
 console.log("PASS: fixed geographic country values survive historical taxonomy masking; new codes remain masked.");
