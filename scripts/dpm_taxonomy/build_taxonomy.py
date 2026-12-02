@@ -31,6 +31,7 @@ SOURCE_DIR = DATA / "sources"
 OUTPUT_DIR = DATA / "generated"
 SCHEDULE = DATA / "module_release_schedule.csv"
 GEOGRAPHIC_COUNTRY_AXIS = Path(__file__).with_name("geographic_country_axis.csv")
+LEGACY_C0805_Z_AXIS = Path(__file__).with_name("legacy_c0805_z_axis.csv")
 GEOGRAPHIC_COUNTRY_TEMPLATES = {
     "F_20.04", "F_20.05", "F_20.06", "F_20.07.1",
     "C_09.01", "C_09.02", "C_09.04", "C_33.00",
@@ -363,6 +364,44 @@ def organize_c80_c81_nsfr_rows(rows: list[dict[str, str]]) -> list[dict[str, str
             continue
         output.append(row)
     return output
+
+
+def restore_legacy_c0805_z_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Expand the PL87 key-value Z domain omitted by legacy layout workbooks.
+
+    C_08.05 and C_08.05.1 declare ``(EAP:PL)`` / ``(PL:PL87) <Key value>``
+    rather than numbered sheets. The pre-CRR3 observations use the PL87
+    member codes x755–x771, which are absent from the annotated layout itself.
+    """
+    with LEGACY_C0805_Z_AXIS.open(encoding="utf-8", newline="") as handle:
+        members = list(csv.DictReader(handle))
+    if [member["code"] for member in members] != [f"x{code}" for code in range(755, 772)]:
+        raise ValueError("C_08.05 PL87 domain must contain exactly x755–x771 in source order")
+
+    result = list(rows)
+    existing = {(row["module_code"], row["framework"], row["table_id"], row["coordinate"])
+                for row in rows}
+    anchors = {}
+    for row in rows:
+        if row["table_id"] in {"C_08.05", "C_08.05.1"} and row["framework"].startswith("3."):
+            anchors.setdefault((row["module_code"], row["framework"], row["table_id"]), row)
+    for (module, framework, table_id), anchor in anchors.items():
+        if (module, framework, table_id, AXIS_COORDINATES["z"]) in existing:
+            continue
+        for order, member in enumerate(members, 1):
+            result.append({
+                **anchor,
+                "coordinate": AXIS_COORDINATES["z"],
+                "code": member["code"],
+                "parent_coordinate_code": member["parent_coordinate_code"],
+                "description": member["description"],
+                "order_first": str(order),
+                "ignore": "",
+                "format": "",
+                "source_workbook": LEGACY_C0805_Z_AXIS.name,
+                "source_sheet": "PL87",
+            })
+    return result
 
 
 def group_c08_irb_z_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -1496,7 +1535,7 @@ def extract_all() -> tuple[
     sorted_templates = close_template_intervals(normalized_templates.values())
 
     dimensions = fixed_geographic_country_axis(organize_c80_c81_nsfr_rows(organize_c84_nsfr_rows(group_c07_42_z_rows(group_c08_irb_z_rows(
-        restore_alm_native_total_currency_rows(list(unique_layouts.values()))
+        restore_legacy_c0805_z_rows(restore_alm_native_total_currency_rows(list(unique_layouts.values())))
     )))), sorted_templates)
     return dimensions, sorted_templates, inventory, suffix_conflicts
 

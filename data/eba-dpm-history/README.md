@@ -55,6 +55,8 @@ Le résolveur accepte un code de template, une date de référence et, si le cod
 
 Les classeurs DPM 1.0 (onglets `Tables`, `Domains`, `Dimensions`, `Members`, `Hierarchies`) et DPM 2.0 (glossaire `Category`, `Item`, `Property`, `SubCategory`, `SubCategoryItem`) ne décrivent pas les mêmes entités. Le parseur garde leurs codes officiels et normalise uniquement les axes et chemins destinés au format du mapping de l’application. La documentation technique DPM 2.0 et le fichier de conversion DPM 1.0 → DPM 2.0 sont inclus comme références d’audit.
 
+Exception documentée : les layouts COREP 3.0 et 3.2 de `C_08.05` et `C_08.05.1` déclarent un axe Z « Sheet per Exposure class » avec le domaine `PL87`, sans énumérer ses membres dans la feuille. La liste contrôlée [legacy_c0805_z_axis.csv](../../scripts/dpm_taxonomy/legacy_c0805_z_axis.csv) restaure les codes officiels `x755` à `x771` (totaux IRB A/F et classes associées) dans les mappings historiques. Ces codes ne sont pas assimilés automatiquement aux codes `qx…` de CRR3 ; une comparaison directe réclame une correspondance métier explicite. Source : [EBA, reporting framework 3.2](https://www.eba.europa.eu/risk-and-data-analysis/reporting/reporting-frameworks/reporting-framework-32), classeur COREP annoté, onglet `C 08.05`, domaine `PL87`.
+
 Les bases DPM complètes (`.accdb` ou équivalent) ne sont pas copiées ici : plusieurs dépassent 100 Mo chacune et elles ne sont pas requises pour extraire les layouts annotés. Leurs liens officiels restent accessibles via les pages de release EBA référencées.
 
 ## Interprétation des dates

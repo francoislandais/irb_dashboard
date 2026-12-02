@@ -11005,6 +11005,23 @@ C_08.04;y_axis_rc_code;60;;Acquisitions and disposals (+/-);;;;3.0
 C_08.04;y_axis_rc_code;70;;Foreign exchange movements (+/-);;;;3.0
 C_08.04;y_axis_rc_code;80;;Other (+/-);;;;3.0
 C_08.04;y_axis_rc_code;90;;Risk weighted exposure amount at the end of the reporting period;;;;3.0
+C_08.05;z_axis_rc_code;x755;;IRB A — With own estimates of LGD or conversion factors;;;;3.0
+C_08.05;z_axis_rc_code;x757;x755;Central governments and central banks;;;;3.0
+C_08.05;z_axis_rc_code;x759;x755;Institutions;;;;3.0
+C_08.05;z_axis_rc_code;x761;x755;Corporates - SME;;;;3.0
+C_08.05;z_axis_rc_code;x763;x755;Corporates - Specialised Lending;;;;3.0
+C_08.05;z_axis_rc_code;x765;x755;Corporates - Other;;;;3.0
+C_08.05;z_axis_rc_code;x767;x755;Retail - Secured by immovable property SME;;;;3.0
+C_08.05;z_axis_rc_code;x768;x755;Retail - Secured by immovable property non-SME;;;;3.0
+C_08.05;z_axis_rc_code;x769;x755;Retail - Qualifying revolving;;;;3.0
+C_08.05;z_axis_rc_code;x770;x755;Retail - Other SME;;;;3.0
+C_08.05;z_axis_rc_code;x771;x755;Retail - Other non-SME;;;;3.0
+C_08.05;z_axis_rc_code;x756;;IRB F — Without own estimates of LGD or conversion factors;;;;3.0
+C_08.05;z_axis_rc_code;x758;x756;Central governments and central banks;;;;3.0
+C_08.05;z_axis_rc_code;x760;x756;Institutions;;;;3.0
+C_08.05;z_axis_rc_code;x762;x756;Corporates - SME;;;;3.0
+C_08.05;z_axis_rc_code;x764;x756;Corporates - Specialised Lending;;;;3.0
+C_08.05;z_axis_rc_code;x766;x756;Corporates - Other;;;;3.0
 C_08.05;x_axis_rc_code;10;;Arithmetic average PD (%);;;%;3.0
 C_08.05;x_axis_rc_code;20;;Number of obligors at the end of the previous year;;;Unit;3.0
 C_08.05;x_axis_rc_code;30;20;Of which: defaulted during the year;;;Unit;3.0
@@ -11027,6 +11044,23 @@ C_08.05;y_axis_rc_code;170;;100 (Default);;;;3.0
 C_08.05;y_axis_rc_code;140;170;10 to <20;;;;3.0
 C_08.05;y_axis_rc_code;150;170;20 to <30;;;;3.0
 C_08.05;y_axis_rc_code;160;170;30 to <100;;;;3.0
+C_08.05.1;z_axis_rc_code;x755;;IRB A — With own estimates of LGD or conversion factors;;;;3.0
+C_08.05.1;z_axis_rc_code;x757;x755;Central governments and central banks;;;;3.0
+C_08.05.1;z_axis_rc_code;x759;x755;Institutions;;;;3.0
+C_08.05.1;z_axis_rc_code;x761;x755;Corporates - SME;;;;3.0
+C_08.05.1;z_axis_rc_code;x763;x755;Corporates - Specialised Lending;;;;3.0
+C_08.05.1;z_axis_rc_code;x765;x755;Corporates - Other;;;;3.0
+C_08.05.1;z_axis_rc_code;x767;x755;Retail - Secured by immovable property SME;;;;3.0
+C_08.05.1;z_axis_rc_code;x768;x755;Retail - Secured by immovable property non-SME;;;;3.0
+C_08.05.1;z_axis_rc_code;x769;x755;Retail - Qualifying revolving;;;;3.0
+C_08.05.1;z_axis_rc_code;x770;x755;Retail - Other SME;;;;3.0
+C_08.05.1;z_axis_rc_code;x771;x755;Retail - Other non-SME;;;;3.0
+C_08.05.1;z_axis_rc_code;x756;;IRB F — Without own estimates of LGD or conversion factors;;;;3.0
+C_08.05.1;z_axis_rc_code;x758;x756;Central governments and central banks;;;;3.0
+C_08.05.1;z_axis_rc_code;x760;x756;Institutions;;;;3.0
+C_08.05.1;z_axis_rc_code;x762;x756;Corporates - SME;;;;3.0
+C_08.05.1;z_axis_rc_code;x764;x756;Corporates - Specialised Lending;;;;3.0
+C_08.05.1;z_axis_rc_code;x766;x756;Corporates - Other;;;;3.0
 C_08.05.1;x_axis_rc_code;5;;PD Range;;;%;3.0
 C_08.05.1;x_axis_rc_code;10;;Arithmetic average PD (%);;;%;3.0
 C_08.05.1;x_axis_rc_code;20;;Number of obligors at the end of the previous year;;;Unit;3.0
@@ -21311,6 +21345,23 @@ C_08.04;y_axis_rc_code;60;;Acquisitions and disposals (+/-);;;;3.2
 C_08.04;y_axis_rc_code;70;;Foreign exchange movements (+/-);;;;3.2
 C_08.04;y_axis_rc_code;80;;Other (+/-);;;;3.2
 C_08.04;y_axis_rc_code;90;;Risk weighted exposure amount at the end of the reporting period;;;;3.2
+C_08.05;z_axis_rc_code;x755;;IRB A — With own estimates of LGD or conversion factors;;;;3.2
+C_08.05;z_axis_rc_code;x757;x755;Central governments and central banks;;;;3.2
+C_08.05;z_axis_rc_code;x759;x755;Institutions;;;;3.2
+C_08.05;z_axis_rc_code;x761;x755;Corporates - SME;;;;3.2
+C_08.05;z_axis_rc_code;x763;x755;Corporates - Specialised Lending;;;;3.2
+C_08.05;z_axis_rc_code;x765;x755;Corporates - Other;;;;3.2
+C_08.05;z_axis_rc_code;x767;x755;Retail - Secured by immovable property SME;;;;3.2
+C_08.05;z_axis_rc_code;x768;x755;Retail - Secured by immovable property non-SME;;;;3.2
+C_08.05;z_axis_rc_code;x769;x755;Retail - Qualifying revolving;;;;3.2
+C_08.05;z_axis_rc_code;x770;x755;Retail - Other SME;;;;3.2
+C_08.05;z_axis_rc_code;x771;x755;Retail - Other non-SME;;;;3.2
+C_08.05;z_axis_rc_code;x756;;IRB F — Without own estimates of LGD or conversion factors;;;;3.2
+C_08.05;z_axis_rc_code;x758;x756;Central governments and central banks;;;;3.2
+C_08.05;z_axis_rc_code;x760;x756;Institutions;;;;3.2
+C_08.05;z_axis_rc_code;x762;x756;Corporates - SME;;;;3.2
+C_08.05;z_axis_rc_code;x764;x756;Corporates - Specialised Lending;;;;3.2
+C_08.05;z_axis_rc_code;x766;x756;Corporates - Other;;;;3.2
 C_08.05;x_axis_rc_code;10;;Arithmetic average PD (%);;;%;3.2
 C_08.05;x_axis_rc_code;20;;Number of obligors at the end of the previous year;;;Unit;3.2
 C_08.05;x_axis_rc_code;30;20;Of which: defaulted during the year;;;Unit;3.2
@@ -21333,6 +21384,23 @@ C_08.05;y_axis_rc_code;170;;100 (Default);;;;3.2
 C_08.05;y_axis_rc_code;140;170;10 to <20;;;;3.2
 C_08.05;y_axis_rc_code;150;170;20 to <30;;;;3.2
 C_08.05;y_axis_rc_code;160;170;30 to <100;;;;3.2
+C_08.05.1;z_axis_rc_code;x755;;IRB A — With own estimates of LGD or conversion factors;;;;3.2
+C_08.05.1;z_axis_rc_code;x757;x755;Central governments and central banks;;;;3.2
+C_08.05.1;z_axis_rc_code;x759;x755;Institutions;;;;3.2
+C_08.05.1;z_axis_rc_code;x761;x755;Corporates - SME;;;;3.2
+C_08.05.1;z_axis_rc_code;x763;x755;Corporates - Specialised Lending;;;;3.2
+C_08.05.1;z_axis_rc_code;x765;x755;Corporates - Other;;;;3.2
+C_08.05.1;z_axis_rc_code;x767;x755;Retail - Secured by immovable property SME;;;;3.2
+C_08.05.1;z_axis_rc_code;x768;x755;Retail - Secured by immovable property non-SME;;;;3.2
+C_08.05.1;z_axis_rc_code;x769;x755;Retail - Qualifying revolving;;;;3.2
+C_08.05.1;z_axis_rc_code;x770;x755;Retail - Other SME;;;;3.2
+C_08.05.1;z_axis_rc_code;x771;x755;Retail - Other non-SME;;;;3.2
+C_08.05.1;z_axis_rc_code;x756;;IRB F — Without own estimates of LGD or conversion factors;;;;3.2
+C_08.05.1;z_axis_rc_code;x758;x756;Central governments and central banks;;;;3.2
+C_08.05.1;z_axis_rc_code;x760;x756;Institutions;;;;3.2
+C_08.05.1;z_axis_rc_code;x762;x756;Corporates - SME;;;;3.2
+C_08.05.1;z_axis_rc_code;x764;x756;Corporates - Specialised Lending;;;;3.2
+C_08.05.1;z_axis_rc_code;x766;x756;Corporates - Other;;;;3.2
 C_08.05.1;x_axis_rc_code;5;;PD Range;;;%;3.2
 C_08.05.1;x_axis_rc_code;10;;Arithmetic average PD (%);;;%;3.2
 C_08.05.1;x_axis_rc_code;20;;Number of obligors at the end of the previous year;;;Unit;3.2

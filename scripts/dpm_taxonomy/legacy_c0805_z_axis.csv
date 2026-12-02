@@ -1,0 +1,18 @@
+code,parent_coordinate_code,description
+x755,,Total with own estimates of LGD and/or conversion factors
+x756,,Total without own estimates of LGD or conversion factors
+x757,x755,Central governments and central banks with own estimates of LGD or conversion factors
+x758,x756,Central governments and central banks without own estimates of LGD or conversion factors
+x759,x755,Institutions with own estimates of LGD or conversion factors
+x760,x756,Institutions without own estimates of LGD or conversion factors
+x761,x755,Corporates - SME with own estimates of LGD or conversion factors
+x762,x756,Corporates - SME without own estimates of LGD or conversion factors
+x763,x755,Corporates - Specialised Lending with own estimates of LGD or conversion factors
+x764,x756,Corporates - Specialised Lending without own estimates of LGD or conversion factors
+x765,x755,Corporates - Other with own estimates of LGD or conversion factors
+x766,x756,Corporates - Other without own estimates of LGD or conversion factors
+x767,x755,Retail - Secured by immovable property SME with own estimates of LGD or conversion factors
+x768,x755,Retail - Secured by immovable property non-SME with own estimates of LGD or conversion factors
+x769,x755,Retail - Qualifying revolving with own estimates of LGD or conversion factors
+x770,x755,Retail - Other SME with own estimates of LGD or conversion factors
+x771,x755,Retail - Other non-SME with own estimates of LGD or conversion factors

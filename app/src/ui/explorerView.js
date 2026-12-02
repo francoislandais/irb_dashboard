@@ -4219,10 +4219,6 @@ function buildExplorerTemporalTaxonomySeries(series, state, options) {
     if (tableId === "C_08.02" && coordinate === "y_axis_rc_code") return Boolean(code);
     if (coordinate === "z_axis_rc_code") {
       if (code === EXPLORER_ALL_CURRENCIES_CODE) return true;
-      // The pre-CRR3 C_08.05 backtest has no Z axis. Its unsegmented
-      // observations correspond to the current all-exposures total.
-      if (tableId === "C_08.05" && code === "qx01"
-          && !codeSets.has("z_axis_rc_code")) return true;
       // J templates have an open currency axis in both the DPM 3.x and 4.x
       // releases. A missing glossary member must not hide a reported value.
       if (tableId.startsWith("J_") && (/^[A-Z]{3}$/.test(code) || (tableId === "J_01.00" && code === "x1"))) return true;

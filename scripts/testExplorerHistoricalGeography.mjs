@@ -30,7 +30,7 @@ const pointsByTemplate = {
   },
   "C_08.05": {
     "4.2": [["x_axis_rc_code", "0010"], ["y_axis_rc_code", "0010"], ["z_axis_rc_code", "qx01"], ["z_axis_rc_code", "qx2023"]],
-    "3.2": [["x_axis_rc_code", "0010"], ["y_axis_rc_code", "0010"]]
+    "3.2": [["x_axis_rc_code", "0010"], ["y_axis_rc_code", "0010"], ["z_axis_rc_code", "x755"], ["z_axis_rc_code", "x765"]]
   }
 };
 
@@ -40,6 +40,13 @@ const context = vm.createContext({
   getTaxonomyFrameworkForDate: (_state, _tableId, date) => date.getFullYear() === 2026 ? "4.2" : "3.2",
   getTaxonomyDataForTemplateFramework: (_state, tableId, framework) => ({
     explorerPoints: pointsByTemplate[tableId][framework].map(([coordinate, code]) => ({ tableId, coordinate, code }))
+  }),
+  getExplorerDateKey: (date) => date.toISOString().slice(0, 10),
+  filterExplorerSeriesByAdvancedSearch: (series) => series,
+  addExplorerTaxonomySection: (framework, rows) => ({ framework, rows }),
+  buildExplorerAxisSeries: () => ({
+    dateColumns: context.series.dateColumns,
+    rows: [{ code: "x755", values: context.series.dateColumns.map((dateColumn, index) => ({ date: dateColumn.date, value: index + 10 })) }]
   })
 });
 vm.runInContext(source.slice(start, end), context);
@@ -71,9 +78,20 @@ for (const tableId of ["C_09.01", "C_09.02", "C_09.04", "C_33.00"]) {
 }
 assert.equal(check("C_03.00", "y", "0070")[1].isTaxonomyUnavailable, true,
   "a genuinely new code must remain unavailable in an older taxonomy");
-assert.equal(check("C_08.05", "y", "0010", "qx01")[1].value, 2,
-  "the new all-exposures tab must retain the old unsegmented backtest");
+assert.equal(check("C_08.05", "y", "0010", "x755")[1].value, 2,
+  "an old PL87 tab must retain its historical backtest");
+assert.equal(check("C_08.05", "y", "0010", "qx01")[1].isTaxonomyUnavailable, true,
+  "the CRR3 all-exposures tab must not be presented as an old PL87 total");
 assert.equal(check("C_08.05", "y", "0010", "qx2023")[1].isTaxonomyUnavailable, true,
   "a new portfolio-specific backtest must not acquire the old total");
+context.state = { selectedTaxonomiesByTemplate: { "C_08.05": "4.2" }, taxonomyHistory: {}, taxonomySource: {} };
+context.series = {
+  dateColumns: [new Date(2026, 5, 30), new Date(2024, 11, 31)].map((date) => ({ date })),
+  rows: [{ code: "qx01", values: [{ value: 1 }, { value: 2 }] }]
+};
+context.options = { tableId: "C_08.05", templateId: "C_08.05", axis: "z", selectedXCode: "0010", selectedYCode: "0010" };
+const historicalTabs = vm.runInContext("buildExplorerTemporalTaxonomySeries(series, state, options)", context);
+assert.equal(historicalTabs.rows.find((row) => row.code === "x755")?.values[1].value, 11,
+  "the historical PL87 tabs must appear in the temporal Z view");
 
 console.log("PASS: fixed geographic country values survive historical taxonomy masking; new codes remain masked.");

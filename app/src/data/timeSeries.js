@@ -374,18 +374,6 @@ function getRowsForAxisPoint(state, indexes, tableId, axis, pointCode, selection
     selectedZCode: axis === "z" ? pointCode : selections.selectedZCode
   };
 
-  // Before CRR3, C_08.05 had no Z axis. Its blank-Z observations are the
-  // historical counterpart of the new "All exposure classes" total only.
-  // Keep the portfolio-specific CRR3 tabs separate from that old total.
-  if (tableId === "C_08.05" && pointSelections.selectedZCode === "qx01") {
-    return getRowsForTableJst(state, indexes, tableId).filter((row) => {
-      const zCode = normalizeAxisCode(row[indexes.zAxisRcCode], "z");
-      return (zCode === "" || zCode === "qx01")
-        && matchesSelectedAxis(row, indexes, "x", pointSelections.selectedXCode, "template", tableId)
-        && matchesSelectedAxis(row, indexes, "y", pointSelections.selectedYCode, "template", tableId);
-    });
-  }
-
   if (canUseCompleteCoordinateIndex(pointSelections)) {
     return getRowsForCompleteSelection(state, indexes, tableId, pointSelections);
   }
