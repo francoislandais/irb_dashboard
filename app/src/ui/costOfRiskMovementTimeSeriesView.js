@@ -40,6 +40,7 @@ export function destroyCostOfRiskMovementChart() {
 }
 
 export function renderCostOfRiskMovementTimeSeriesChart({
+  institutionDictionary,
   activeReferenceDate,
   container,
   displayMode = "ratio",
@@ -63,6 +64,7 @@ export function renderCostOfRiskMovementTimeSeriesChart({
   if (!container || !window.Highcharts) return;
 
   const chartModel = buildBenchmarkChartModel(selection.benchmarkSeries, jstCode, primaryDark, {
+    institutionDictionary,
     displayMode,
     peerDisplayMode,
     selectedAreaSeriesName: selection.selectedAreaSeriesName,
@@ -115,7 +117,7 @@ export function renderCostOfRiskMovementTimeSeriesChart({
     tooltip: {
       headerFormat: "<span style=\"font-size:11px\">{point.key:%d/%m/%Y}</span><br/>",
       pointFormatter() {
-        return `<span style="color:${this.series.color}">\u25cf</span> <b>${escapeHtml(this.series.name)}</b>: ${formatCostOfRiskDisplayValue(this.y, displayMode, selectedUnit)}`;
+        return `<span style="color:${this.series.color}">\u25cf</span> <b>${escapeHtml(this.series.userOptions?.custom?.benchmarkLabel ?? this.series.name)}</b>: ${formatCostOfRiskDisplayValue(this.y, displayMode, selectedUnit)}`;
       },
       shared: false,
       split: false,

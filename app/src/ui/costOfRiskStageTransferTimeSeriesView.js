@@ -71,6 +71,7 @@ export function renderCostOfRiskStageTransferFlowTimeSeriesChart({
   }
 
   const chartModel = buildBenchmarkChartModel(flowSeries.benchmarkSeries, state.selectedJst, primaryDark, {
+    institutionDictionary: state.institutionDictionary,
     displayMode: chartDisplayMode,
     peerDisplayMode: state.peerDisplayMode,
     smoothingWindow
@@ -123,7 +124,7 @@ export function renderCostOfRiskStageTransferFlowTimeSeriesChart({
     tooltip: {
       headerFormat: "<span style=\"font-size:11px\">{point.key:%d/%m/%Y}</span><br/>",
       pointFormatter() {
-        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.name)}</b>: ${formatStageTransferTimeSeriesValue(this.y, chartDisplayMode, selectedUnit, isStageBoxRatioMode)}`;
+        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.userOptions?.custom?.benchmarkLabel ?? this.series.name)}</b>: ${formatStageTransferTimeSeriesValue(this.y, chartDisplayMode, selectedUnit, isStageBoxRatioMode)}`;
       },
       shared: false,
       split: false,

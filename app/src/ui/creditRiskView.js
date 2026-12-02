@@ -136,6 +136,7 @@ import {
   renderCostOfRiskCoreDefinitionTables
 } from "./costOfRiskCoreDefinitionView.js?v=20260802-readable-selection-phrases";
 import { renderCostOfRiskActiveFiltersView } from "./costOfRiskActiveFiltersView.js?v=20260925-institution-id";
+import { getInstitutionDisplayInfo } from "../data/institutionDictionary.js";
 import { createUnitSelectionPanel, UNIT_FILTER_OPTIONS } from "./unitFilterView.js?v=20260910-context-title-only";
 import {
   renderCostOfRiskFilterSelect as renderFilterSelect,
@@ -1115,6 +1116,7 @@ export function renderCreditRisk(state) {
     destroyCostOfRiskStageRatioChart();
     destroyCostOfRiskStageReconciliationChart();
     renderCostOfRiskGeographyView({
+      institutionDictionary: state.institutionDictionary,
       chartContainer: elements.costOfRiskGeographyChart,
       container: elements.costOfRiskGeographyPanel,
       countryQuery: activeCostOfRiskGeographyCountryQuery,
@@ -1449,7 +1451,8 @@ export function renderCreditRisk(state) {
     )
     : null;
   elements.costOfRiskValue.textContent = formatMetricValue(activeSelection.value, state.selectedUnit);
-  elements.costOfRiskContext.textContent = `${state.selectedJst} - x_axis ${activeCostOfRiskXAxisCode} - ${activeSelection.referenceDate}`;
+  const selectedInstitutionName = getInstitutionDisplayInfo(state.institutionDictionary, state.selectedJst)?.institutionName || state.selectedJst;
+  elements.costOfRiskContext.textContent = `${selectedInstitutionName} - x_axis ${activeCostOfRiskXAxisCode} - ${activeSelection.referenceDate}`;
   elements.costOfRiskDenominatorValue.textContent = formatMetricValue(activeSelection.denominator, state.selectedUnit);
   elements.costOfRiskDenominatorContext.textContent = activeSelection.denominatorLabel;
   const selectedSmoothedPoint = getSelectedSmoothedCostOfRiskPoint(
@@ -1467,14 +1470,14 @@ export function renderCreditRisk(state) {
   );
   elements.costOfRiskRatioContext.textContent = isGrowthRateModeMissingDenominator
     ? `Growth rate unavailable: ${activeSelection.denominatorLabel.toLowerCase()} is not available.`
-    : `${state.selectedJst} - ${activeSelection.referenceDate} - ${displayMode === "ratio" ? `${formatCostOfRiskSmoothingLabel(activeCostOfRiskSmoothingWindow)} growth rate` : getActiveCostOfRiskPeriodLabel()}`;
+    : `${selectedInstitutionName} - ${activeSelection.referenceDate} - ${displayMode === "ratio" ? `${formatCostOfRiskSmoothingLabel(activeCostOfRiskSmoothingWindow)} growth rate` : getActiveCostOfRiskPeriodLabel()}`;
   if (f02Ratio) {
     elements.costOfRiskF02Value.textContent = formatCostOfRiskDisplayValue(
       displayMode === "ratio" ? f02Ratio.ratioBasisPoints : f02Ratio.value,
       displayMode,
       state.selectedUnit
     );
-    elements.costOfRiskF02Context.textContent = `${state.selectedJst} - ${f02Ratio.referenceDate || "-"} - quarterly`;
+    elements.costOfRiskF02Context.textContent = `${selectedInstitutionName} - ${f02Ratio.referenceDate || "-"} - quarterly`;
   } else {
     elements.costOfRiskF02Value.textContent = "-";
     elements.costOfRiskF02Context.textContent = "-";
@@ -1493,6 +1496,7 @@ export function renderCreditRisk(state) {
       destroyCostOfRiskMovementChart();
     }
     renderMovementTimeSeriesChart({
+      institutionDictionary: state.institutionDictionary,
       activeReferenceDate: activeCostOfRiskReferenceDate,
       container: elements.costOfRiskChart,
       displayMode,
@@ -1865,6 +1869,7 @@ function renderCostOfRiskNplFlowsView(model, state) {
     destroyCostOfRiskMovementChart();
   }
   renderMovementTimeSeriesChart({
+    institutionDictionary: state.institutionDictionary,
     activeReferenceDate: activeCostOfRiskReferenceDate,
     container: elements.costOfRiskNplFlowsChart,
     displayMode: activeCostOfRiskNplFlowsDisplayMode,
@@ -2249,6 +2254,7 @@ function renderCostOfRiskActiveFilters(filterOptions) {
     periodMode: activeCostOfRiskPeriodMode,
     referenceDate: activeCostOfRiskReferenceDate,
     selectedJst: state?.selectedJst ?? "",
+    institutionDictionary: state?.institutionDictionary,
     selectedUnit: state?.selectedUnit ?? "millions",
     stageMenuOpen: isCostOfRiskFilterSelectionTopicOpen("stage"),
     summaryDisplayMenuOpen: displayModePanelOpen,
@@ -3649,10 +3655,12 @@ function renderCostOfRiskJstSelectionPanel() {
     table.className = "cost-of-risk-filter-selection-table cost-of-risk-reference-date-table";
     const tbody = document.createElement("tbody");
     jstCodes.forEach((jstCode) => {
-      const row = createCostOfRiskFilterSelectionRow(jstCode, jstCode === state.selectedJst, () => {
+      const identity = getInstitutionDisplayInfo(state.institutionDictionary, jstCode);
+      const row = createCostOfRiskFilterSelectionRow(identity?.institutionName || jstCode, jstCode === state.selectedJst, () => {
         updateCostOfRiskJstPanelSelection(intro, jstCode);
         updateSelectedJst(jstCode);
       }, {
+        description: identity ? `${identity.jstCode} · ${identity.institutionId}` : jstCode,
         preview: { kind: "jst", token: previewToken, value: jstCode }
       }, costOfRiskFilterPreviewRenderer);
       row.dataset.costOfRiskJstCode = jstCode;
@@ -3670,6 +3678,7 @@ function createCostOfRiskJstSelectionPanelKey(state, jstCodes) {
   return createCostOfRiskFilterPreviewCacheKey(
     "jst-panel",
     state?.activeDatasetId,
+    jstCodes.map((jstCode) => getInstitutionDisplayInfo(state?.institutionDictionary, jstCode)?.institutionName || jstCode),
     state?.selectedUnit,
     state?.rows?.length ?? 0,
     jstCodes,

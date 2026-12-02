@@ -146,6 +146,7 @@ export function renderCostOfRiskStageRatioChart({
   const selectedCell = model.selectedCell;
   const displayMode = isCostOfRiskStageRatioAmountMetric(selectedCell?.metric) ? "amount" : "ratio";
   const chartModel = buildBenchmarkChartModel(model.benchmarkSeries, state.selectedJst, primaryDark, {
+    institutionDictionary: state.institutionDictionary,
     displayMode,
     peerDisplayMode: state.peerDisplayMode,
     smoothingWindow
@@ -200,7 +201,7 @@ export function renderCostOfRiskStageRatioChart({
     tooltip: {
       headerFormat: "<span style=\"font-size:11px\">{point.key:%d/%m/%Y}</span><br/>",
       pointFormatter() {
-        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.name)}</b>: ${formatCostOfRiskStageRatioCellValue(this.y, selectedCell.metric, state.selectedUnit)}`;
+        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.userOptions?.custom?.benchmarkLabel ?? this.series.name)}</b>: ${formatCostOfRiskStageRatioCellValue(this.y, selectedCell.metric, state.selectedUnit)}`;
       },
       shared: false,
       split: false,

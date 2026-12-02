@@ -744,6 +744,15 @@ function buildCostOfRiskSelectionSnapshot(
     return { status: "No F_12.01 Y-axis point matches the selected filters." };
   }
 
+  if (selectedOption.id === "filters:total"
+    && selectedXCode !== COST_OF_RISK_TOTAL_CONTRIBUTION_X_CODE
+    && getCostOfRiskPointRows(state, indexes, COST_OF_RISK_TABLE_ID, {
+      xCode: selectedXCode,
+      yCode: COST_OF_RISK_TOTAL_Y_AXIS_CODE
+    }, state.selectedJst).length === 0) {
+    return { status: `No F_12.01 data for this institution at X=${selectedXCode}, Y=${COST_OF_RISK_TOTAL_Y_AXIS_CODE} (In-balance total). Check that these rows were included in the extraction.` };
+  }
+
   const series = buildCostOfRiskSelectionSeries(state, indexes, referenceColumns, selectedOption, selectedXCode, state.selectedJst, filters, periodMode);
   const referenceIndex = getCostOfRiskReferenceIndex(referenceColumns, referenceDate);
   const selectedPoint = series[referenceIndex];

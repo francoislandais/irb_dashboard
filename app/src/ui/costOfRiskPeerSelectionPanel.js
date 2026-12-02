@@ -2,6 +2,7 @@ import {
   createCostOfRiskAuditInfoSection,
   createCostOfRiskAuditIntroHeader
 } from "./costOfRiskAuditPanelNodes.js?v=20260806-cell-selection";
+import { getInstitutionDisplayInfo } from "../data/institutionDictionary.js";
 
 export function createCostOfRiskPeerSelectionPanel(
   state,
@@ -54,7 +55,9 @@ export function createCostOfRiskPeerSelectionPanel(
       });
 
       const label = document.createElement("span");
-      label.textContent = jstCode;
+      const identity = getInstitutionDisplayInfo(state.institutionDictionary, jstCode);
+      label.textContent = identity?.institutionName || jstCode;
+      row.title = identity ? `${identity.jstCode} · ${identity.institutionId}` : jstCode;
       row.append(checkbox, label);
       list.append(row);
     });

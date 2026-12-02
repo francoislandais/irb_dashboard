@@ -3366,6 +3366,10 @@ function escapeExplorerClipboardHtml(value) {
 }
 
 function buildExplorerSelectionClipboard(cells, withHeaders) {
+  if (cells.length === 1 && !withHeaders) {
+    const value = cells[0].textContent?.trim() || "";
+    return { plain: value, html: null };
+  }
   const rows = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellRow)))];
   const columns = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellColumn)))];
   const byPosition = new Map(cells.map((cell) => [`${cell.dataset.explorerCellRow}:${cell.dataset.explorerCellColumn}`, cell]));
@@ -3389,18 +3393,22 @@ function buildExplorerSelectionClipboard(cells, withHeaders) {
 }
 
 async function writeExplorerClipboard({ plain, html }) {
+  if (!html && navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(plain); return; }
+    catch (error) { /* Use the browser copy event below. */ }
+  }
   if (navigator.clipboard?.write && window.ClipboardItem) {
     try {
       await navigator.clipboard.write([new ClipboardItem({
         "text/plain": new Blob([plain], { type: "text/plain" }),
-        "text/html": new Blob([html], { type: "text/html" })
+        ...(html ? { "text/html": new Blob([html], { type: "text/html" }) } : {})
       })]);
       return;
     } catch (error) { /* Fall back to the synchronous browser copy command. */ }
   }
   const copy = (event) => {
     event.clipboardData.setData("text/plain", plain);
-    event.clipboardData.setData("text/html", html);
+    if (html) event.clipboardData.setData("text/html", html);
     event.preventDefault();
   };
   document.addEventListener("copy", copy, { once: true });

@@ -203,6 +203,7 @@ function renderCostOfRiskStageReconciliationChart({
   if (!elements.costOfRiskStageReconciliationChart || !window.Highcharts) return;
 
   const chartModel = buildBenchmarkChartModel(model.benchmarkSeries, state.selectedJst, primaryDark, {
+    institutionDictionary: state.institutionDictionary,
     displayMode: "amount",
     peerDisplayMode: state.peerDisplayMode,
     smoothingWindow
@@ -258,7 +259,7 @@ function renderCostOfRiskStageReconciliationChart({
     tooltip: {
       headerFormat: "<span style=\"font-size:11px\">{point.key:%d/%m/%Y}</span><br/>",
       pointFormatter() {
-        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.name)}</b>: ${formatCostOfRiskStageReconciliationPercentValue(this.y)}`;
+        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.userOptions?.custom?.benchmarkLabel ?? this.series.name)}</b>: ${formatCostOfRiskStageReconciliationPercentValue(this.y)}`;
       },
       shared: false,
       split: false,

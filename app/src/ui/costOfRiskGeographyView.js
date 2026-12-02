@@ -39,6 +39,7 @@ const GEOGRAPHY_METRICS = [
 ];
 
 export function renderCostOfRiskGeographyView({
+  institutionDictionary,
   chartContainer,
   container,
   countryQuery,
@@ -100,6 +101,7 @@ export function renderCostOfRiskGeographyView({
   wrap.append(layout);
   container.append(wrap);
   renderCostOfRiskGeographyBenchmarkChart({
+    institutionDictionary,
     activeReferenceDate: model.referenceDate,
     container: chartContainer,
     displayMode,
@@ -220,6 +222,7 @@ function getGeographyColumnMaxima(countries, displayMode) {
 }
 
 function renderCostOfRiskGeographyBenchmarkChart({
+  institutionDictionary,
   activeReferenceDate,
   container,
   displayMode,
@@ -235,6 +238,7 @@ function renderCostOfRiskGeographyBenchmarkChart({
   const selectedCell = model.selectedCell;
   const chartDisplayMode = "amount";
   const chartModel = buildBenchmarkChartModel(model.benchmarkSeries ?? [], selectedJst, primaryDark, {
+    institutionDictionary,
     displayMode: chartDisplayMode,
     peerDisplayMode,
     smoothingWindow: 1
@@ -281,7 +285,7 @@ function renderCostOfRiskGeographyBenchmarkChart({
     tooltip: {
       headerFormat: "<span style=\"font-size:11px\">{point.key:%d/%m/%Y}</span><br/>",
       pointFormatter() {
-        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.name)}</b>: ${formatGeographyValue(this.y, selectedCell.metric, selectedUnit)}`;
+        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.userOptions?.custom?.benchmarkLabel ?? this.series.name)}</b>: ${formatGeographyValue(this.y, selectedCell.metric, selectedUnit)}`;
       },
       shared: false,
       split: false,

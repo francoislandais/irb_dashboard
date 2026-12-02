@@ -1,5 +1,6 @@
 import { createCostOfRiskChartData, smoothCostOfRiskPoints } from "../data/costOfRisk.js?v=20260928-local-description";
 import { buildPeerDistributionByDate } from "../data/peerDistribution.js?v=20260802-readable-selection-phrases";
+import { getInstitutionDisplayInfo } from "../data/institutionDictionary.js";
 
 const BENCHMARK_LINE_GRAYS = ["#8f9893", "#a2aaa6", "#b4bbb8", "#7f8984"];
 const BENCHMARK_LINE_DASHES = ["ShortDash", "ShortDot", "Dash", "Dot"];
@@ -81,7 +82,13 @@ export function buildBenchmarkLineSeries(benchmarkSeries, selectedJstCode, prima
 // Highcharts series/point/tooltip/legend/DOM node.
 export function buildBenchmarkChartModel(benchmarkSeries, selectedJstCode, primaryDark, options = {}) {
   const peerDisplayMode = options.peerDisplayMode === "anonymised" ? "anonymised" : "explicit";
-  const explicitSeries = buildBenchmarkLineSeries(benchmarkSeries, selectedJstCode, primaryDark, {
+  const labelledSeries = options.institutionDictionary
+    ? (benchmarkSeries ?? []).map((benchmark) => ({
+        ...benchmark,
+        displayLabel: benchmark.displayLabel || getInstitutionDisplayInfo(options.institutionDictionary, benchmark.jstCode)?.institutionName
+      }))
+    : benchmarkSeries;
+  const explicitSeries = buildBenchmarkLineSeries(labelledSeries, selectedJstCode, primaryDark, {
     ...options,
     selectedAreaFill: peerDisplayMode !== "anonymised"
   });

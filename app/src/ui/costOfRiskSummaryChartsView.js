@@ -159,6 +159,7 @@ function renderCostOfRiskSummaryChart({
   const selectedCell = model.selectedCell;
   const chartDisplayMode = getCostOfRiskSummaryChartDisplayMode(selectedCell, displayMode);
   const chartModel = buildBenchmarkChartModel(model.benchmarkSeries, state.selectedJst, primaryDark, {
+    institutionDictionary: state.institutionDictionary,
     displayMode: chartDisplayMode,
     peerDisplayMode: state.peerDisplayMode,
     smoothingWindow
@@ -214,7 +215,7 @@ function renderCostOfRiskSummaryChart({
     tooltip: {
       headerFormat: "<span style=\"font-size:11px\">{point.key:%d/%m/%Y}</span><br/>",
       pointFormatter() {
-        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.name)}</b>: ${formatCostOfRiskStageSummaryChartValue(this.y, selectedCell, chartDisplayMode, selectedUnit)}`;
+        return `<span style="color:${this.series.color}">●</span> <b>${escapeHtml(this.series.userOptions?.custom?.benchmarkLabel ?? this.series.name)}</b>: ${formatCostOfRiskStageSummaryChartValue(this.y, selectedCell, chartDisplayMode, selectedUnit)}`;
       },
       shared: false,
       split: false,

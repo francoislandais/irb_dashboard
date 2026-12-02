@@ -8,6 +8,7 @@ import {
 } from "../data/costOfRisk.js?v=20260928-local-description";
 import { COST_OF_RISK_STAGE_FILTER_UNSUPPORTED_TABS } from "./costOfRiskFilterSelectionConfig.js?v=20260806-cell-selection";
 import { createUnitFilterChip } from "./unitFilterView.js?v=20260910-context-title-only";
+import { getInstitutionDisplayInfo } from "../data/institutionDictionary.js";
 
 let lastCostOfRiskActiveFiltersRenderKey = "";
 
@@ -28,6 +29,7 @@ export function renderCostOfRiskActiveFiltersView({
   balanceScopeMenuOpen,
   instrumentMenuOpen,
   selectedJst,
+  institutionDictionary,
   selectedUnit,
   referenceDate,
   stageMenuOpen,
@@ -52,6 +54,7 @@ export function renderCostOfRiskActiveFiltersView({
     balanceScopeMenuOpen,
     instrumentMenuOpen,
     selectedJst,
+    selectedInstitutionName: getInstitutionDisplayInfo(institutionDictionary, selectedJst)?.institutionName || "",
     selectedUnit,
     referenceDate,
     summaryDisplayMenuOpen,
@@ -77,7 +80,7 @@ export function renderCostOfRiskActiveFiltersView({
   ].filter(Boolean);
   const activeItems = remainingActiveItems.filter((item) => !item.dataset.costOfRiskAllFilter);
   const chips = [
-    createCostOfRiskJstChip(selectedJst),
+    createCostOfRiskJstChip(selectedJst, institutionDictionary),
     createCostOfRiskReferenceDateChip(referenceDate),
     createUnitFilterChip({
       selectedUnit,
@@ -186,7 +189,7 @@ export function renderCostOfRiskActiveFiltersView({
   container.classList.toggle("is-empty", activeItems.length === 0);
 }
 
-function createCostOfRiskJstChip(selectedJst) {
+function createCostOfRiskJstChip(selectedJst, institutionDictionary) {
   const chip = document.createElement("div");
   chip.className = "cost-of-risk-filter-chip cost-of-risk-filter-chip--locked cost-of-risk-filter-chip--jst";
   const toggle = document.createElement("button");
@@ -197,7 +200,8 @@ function createCostOfRiskJstChip(selectedJst) {
   toggle.setAttribute("aria-label", "Change institution");
   const label = document.createElement("span");
   label.className = "cost-of-risk-filter-chip-label cost-of-risk-filter-chip-value";
-  label.textContent = selectedJst || "Institution";
+  label.textContent = getInstitutionDisplayInfo(institutionDictionary, selectedJst)?.institutionName || selectedJst || "Institution";
+  toggle.title = selectedJst || "Institution";
   toggle.append(label);
   chip.append(toggle);
   return chip;
