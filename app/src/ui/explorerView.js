@@ -1293,9 +1293,10 @@ function ensureExplorerTemplateSelections(state, template) {
 function getExplorerTemporalHistoricalAxisCodes(state, tableId) {
   const emptyCodes = { x: new Set(), y: new Set(), z: new Set() };
   const mainFramework = state?.selectedTaxonomiesByTemplate?.[tableId] ?? "";
-  const showsTaxonomyTimeline = explorerGlobalDisplayMode === "temporal"
-    || (explorerGlobalDisplayMode === "xy" && getActiveExplorerContext().selectedAxis === "z");
-  if (!showsTaxonomyTimeline || !state?.rows || !mainFramework
+  // An older X/Y/Z selection remains valid in every display mode. The
+  // taxonomy timeline is only a way to browse it; switching to XY must not
+  // silently replace the selected historical tab with the current default.
+  if (!state?.rows || !mainFramework
       || !state.taxonomyHistory || !state.taxonomySource) return emptyCodes;
 
   let cache = explorerTemporalHistoricalAxisCodesByRows.get(state.rows);
