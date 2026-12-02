@@ -462,10 +462,14 @@ export function wireExplorerUi(actions, rerender) {
   });
   elements.explorerTable.addEventListener("contextmenu", (event) => {
     if (event.target.closest("td.is-xy-impossible, td.is-taxonomy-unavailable")) { event.preventDefault(); return; }
-    const row = event.target.closest("tbody tr[data-point-code]");
+    const row = event.target.closest("tbody tr");
     if (!row) return;
     const cell = event.target.closest("td[data-explorer-cell-column]");
     showContextMenu([
+      { label: "Copy value", action: () => copyExplorerSelection(cell, false) },
+      { label: "Copy value with headers", action: () => copyExplorerSelection(cell, true) },
+      { label: "Copy entire view", action: copyExplorerEntireView },
+      ...(row.dataset.pointCode ? [
       {
         label: "Use as denominator for all subcomponents",
         action: () => setExplorerContributionBase(row, { scope: "subcomponents" })
@@ -482,6 +486,7 @@ export function wireExplorerUi(actions, rerender) {
         label: "Add to query",
         action: () => setExplorerQueryPoints([...explorerQueryPoints, ...getExplorerQuerySelectionPoints(row, cell)])
       }
+      ] : [])
     ], event);
   });
   elements.explorerTable.addEventListener("keydown", (event) => {
@@ -507,6 +512,14 @@ export function wireExplorerUi(actions, rerender) {
     selectExplorerRow(row.dataset.pointCode, { shouldToggle: true, shouldFocus: true });
   });
   document.addEventListener("pointerup", finishExplorerCellRangeSelection, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() !== "c" || !(event.ctrlKey || event.metaKey) || event.altKey || !elements.explorerTable?.isConnected || !elements.explorerTable.getClientRects().length) return;
+    if (event.target.closest?.("input, textarea, select, [contenteditable='true']") || window.getSelection()?.toString()) return;
+    if (document.querySelector(".context-menu:not([hidden])")) return;
+    if (!getExplorerCopyCells(null).length) return;
+    event.preventDefault();
+    copyExplorerSelection(null, false);
+  });
   document.addEventListener("pointerdown", (event) => {
     if ((!explorerGeographySearch && !explorerGeographySearchDraft)
       || event.target.closest(".explorer-geography-search-control, .explorer-geography-country-badge")) return;
@@ -2334,7 +2347,7 @@ function renderExplorerInstitutionTable(state, template) {
     });
     thead.append(yearRow, quarterRow);
   }
-  pageInstitutions.forEach((institutionId) => {
+  pageInstitutions.forEach((institutionId, rowIndex) => {
     const row = document.createElement("tr");
     row.classList.toggle("is-selected", institutionId === state.selectedJst);
     row.setAttribute("aria-selected", String(institutionId === state.selectedJst));
@@ -2362,6 +2375,8 @@ function renderExplorerInstitutionTable(state, template) {
       cell.dataset.explorerExportFormat = isContribution ? "percentage" : format;
       cell.dataset.explorerCellKind = isContribution ? "ratio" : isUnitFormat(format) ? "unit" : "amount";
       cell.dataset.explorerCellColumn = String(index);
+      cell.dataset.explorerCellRow = String(rowIndex);
+      cell.dataset.explorerCellLabel = label.textContent;
       if (Number.isFinite(value)) cell.dataset.explorerCellValue = String(value);
       const selectedColumn = isXY ? column.code === context.selectedXCode : column.label === selectedReference?.label;
       cell.classList.toggle("is-selected-date-column", selectedColumn);
@@ -3287,9 +3302,6 @@ function getExplorerCellRangeCells(startCell, endCell) {
   const end = getExplorerCellCoordinates(endCell);
   if (!start || !end) return [];
 
-  const rowDelta = Math.abs(end.row - start.row);
-  const columnDelta = Math.abs(end.column - start.column);
-  const mode = start.row === end.row || columnDelta >= rowDelta ? "row" : "column";
   const rowMin = Math.min(start.row, end.row);
   const rowMax = Math.max(start.row, end.row);
   const columnMin = Math.min(start.column, end.column);
@@ -3303,15 +3315,12 @@ function getExplorerCellRangeCells(startCell, endCell) {
       const coordinates = getExplorerCellCoordinates(cell);
       if (!coordinates) return false;
 
-      return mode === "row"
-        ? coordinates.row === start.row && coordinates.column >= columnMin && coordinates.column <= columnMax
-        : coordinates.column === start.column && coordinates.row >= rowMin && coordinates.row <= rowMax;
+      return coordinates.row >= rowMin && coordinates.row <= rowMax
+        && coordinates.column >= columnMin && coordinates.column <= columnMax
+        && !cell.matches(".is-xy-impossible, .is-taxonomy-unavailable");
     })
-    .sort((left, right) => (
-      mode === "row"
-        ? Number(left.dataset.explorerCellColumn) - Number(right.dataset.explorerCellColumn)
-        : Number(left.dataset.explorerCellRow) - Number(right.dataset.explorerCellRow)
-    ));
+    .sort((left, right) => Number(left.dataset.explorerCellRow) - Number(right.dataset.explorerCellRow)
+      || Number(left.dataset.explorerCellColumn) - Number(right.dataset.explorerCellColumn));
 }
 
 function getExplorerCellCoordinates(cell) {
@@ -3320,6 +3329,117 @@ function getExplorerCellCoordinates(cell) {
   if (!Number.isFinite(row) || !Number.isFinite(column)) return null;
 
   return { column, row };
+}
+
+function getExplorerCopyCells(clickedCell) {
+  const ranges = getActiveExplorerCellRanges();
+  if (ranges.length && (!clickedCell || ranges.some((range) => range.cells.includes(clickedCell)))) {
+    return [...new Set(ranges.flatMap((range) => range.cells))]
+      .filter((cell) => cell.isConnected)
+      .sort((a, b) => Number(a.dataset.explorerCellRow) - Number(b.dataset.explorerCellRow)
+        || Number(a.dataset.explorerCellColumn) - Number(b.dataset.explorerCellColumn));
+  }
+  const selected = elements.explorerTable.querySelector("td.is-selected-cell");
+  return clickedCell ? [clickedCell] : selected ? [selected] : [];
+}
+
+function explorerCopyColumnLabel(columnIndex) {
+  const header = elements.explorerTable.querySelector(`thead th[data-explorer-date-column="${columnIndex}"]`)
+    || elements.explorerTable.querySelector(`thead th[data-explorer-column-order="${columnIndex}"]`);
+  const column = lastRenderedExplorerTableSeries?.dateColumns?.[columnIndex];
+  const path = column?.hierarchyPath;
+  return path ? splitHierarchyPath(path).join(" / ")
+    : header?.dataset.explorerExportLabel || header?.textContent?.trim() || column?.label || "";
+}
+
+function explorerCopyRowLabel(cell) {
+  const row = cell.closest("tr");
+  return row?.dataset.hierarchyPath
+    ? splitHierarchyPath(row.dataset.hierarchyPath).join(" / ")
+    : row?.querySelector("th.description-column")?.textContent?.trim() || cell.dataset.explorerCellLabel || "";
+}
+
+function escapeExplorerClipboardHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
+
+function buildExplorerSelectionClipboard(cells, withHeaders) {
+  const rows = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellRow)))];
+  const columns = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellColumn)))];
+  const byPosition = new Map(cells.map((cell) => [`${cell.dataset.explorerCellRow}:${cell.dataset.explorerCellColumn}`, cell]));
+  const matrix = [];
+  if (withHeaders) matrix.push(["", ...columns.map(explorerCopyColumnLabel)]);
+  rows.forEach((rowIndex) => {
+    const first = columns.map((columnIndex) => byPosition.get(`${rowIndex}:${columnIndex}`)).find(Boolean);
+    matrix.push([
+      ...(withHeaders ? [first ? explorerCopyRowLabel(first) : ""] : []),
+      ...columns.map((columnIndex) => byPosition.get(`${rowIndex}:${columnIndex}`)?.textContent?.trim() || "")
+    ]);
+  });
+  return {
+    plain: matrix.map((row) => row.map((value) => String(value).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n"),
+    html: `<table style="border-collapse:collapse">${matrix.map((row, rowIndex) => `<tr>${row.map((value, columnIndex) => {
+      const heading = withHeaders && (rowIndex === 0 || columnIndex === 0);
+      const tag = heading ? "th" : "td";
+      return `<${tag} style="border:1px solid #dce5e7;padding:4px 8px;${heading ? "background:#edf4f8;font-weight:600;" : ""}">${escapeExplorerClipboardHtml(value)}</${tag}>`;
+    }).join("")}</tr>`).join("")}</table>`
+  };
+}
+
+async function writeExplorerClipboard({ plain, html }) {
+  if (navigator.clipboard?.write && window.ClipboardItem) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/plain": new Blob([plain], { type: "text/plain" }),
+        "text/html": new Blob([html], { type: "text/html" })
+      })]);
+      return;
+    } catch (error) { /* Fall back to the synchronous browser copy command. */ }
+  }
+  const copy = (event) => {
+    event.clipboardData.setData("text/plain", plain);
+    event.clipboardData.setData("text/html", html);
+    event.preventDefault();
+  };
+  document.addEventListener("copy", copy, { once: true });
+  const copied = document.execCommand("copy");
+  if (!copied) {
+    document.removeEventListener("copy", copy);
+    await navigator.clipboard?.writeText?.(plain);
+  }
+}
+
+function copyExplorerSelection(clickedCell, withHeaders) {
+  const cells = getExplorerCopyCells(clickedCell);
+  if (cells.length) return writeExplorerClipboard(buildExplorerSelectionClipboard(cells, withHeaders));
+}
+
+function copyExplorerEntireView() {
+  const source = elements.explorerTable;
+  const clone = source.cloneNode(true);
+  const sourceRows = [...source.querySelectorAll("tr")];
+  const cloneRows = [...clone.querySelectorAll("tr")];
+  sourceRows.forEach((row, index) => {
+    if (row.hidden || getComputedStyle(row).display === "none") cloneRows[index]?.remove();
+  });
+  sourceRows.forEach((row, rowIndex) => {
+    if (!cloneRows[rowIndex]?.parentNode) return;
+    [...row.cells].forEach((cell, cellIndex) => {
+      const target = cloneRows[rowIndex].cells[cellIndex];
+      if (!target) return;
+      const style = getComputedStyle(cell);
+      target.removeAttribute("class");
+      target.removeAttribute("data-explorer-cell-value");
+      target.style.cssText = `background-color:${style.backgroundColor};color:${style.color};font-weight:${style.fontWeight};text-align:${style.textAlign};border:1px solid #dce5e7;padding:4px 8px;`;
+      target.querySelectorAll("button, svg, input").forEach((control) => control.remove());
+    });
+  });
+  clone.querySelectorAll("[hidden]").forEach((element) => element.remove());
+  clone.style.cssText = "border-collapse:collapse;font-family:Arial,sans-serif;";
+  const rows = [...clone.rows].map((row) => [...row.cells].map((cell) => cell.textContent.trim().replace(/[\t\r\n]+/g, " ")).join("\t"));
+  return writeExplorerClipboard({ plain: rows.join("\n"), html: clone.outerHTML });
 }
 
 function buildExplorerCellRangeSummary(cells) {
@@ -3331,7 +3451,8 @@ function buildExplorerCellRangeSummary(cells) {
   const kinds = new Set(cells.map((cell) => cell.dataset.explorerCellKind));
   const firstCoordinates = getExplorerCellCoordinates(firstCell);
   const lastCoordinates = getExplorerCellCoordinates(lastCell);
-  const orientation = firstCoordinates?.row === lastCoordinates?.row ? "row" : "column";
+  const orientation = firstCoordinates?.row === lastCoordinates?.row ? "row"
+    : firstCoordinates?.column === lastCoordinates?.column ? "column" : "rectangle";
 
   return {
     cells,
