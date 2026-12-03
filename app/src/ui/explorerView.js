@@ -190,6 +190,7 @@ let explorerStickyFrame = 0;
 const initialExplorerContext = readUrlStateParams().get(EXPLORER_CONTEXT_URL_PARAM) ?? "";
 let explorerContextDetailCollapsed = initialExplorerContext === "collapsed";
 const EXPLORER_CONTEXT_WIDTH_KEY = "agora-explorer-context-width";
+const SHARED_CONTEXT_WIDTH_EVENT = "agora:context-panel-width";
 function readExplorerContextWidth() {
   try { return Number(window.localStorage.getItem(EXPLORER_CONTEXT_WIDTH_KEY)); }
   catch { return NaN; }
@@ -1419,6 +1420,9 @@ function applyExplorerContextWidth(width) {
   elements.explorerContextPanel?.classList.toggle("is-detail-collapsed", collapsed);
   elements.explorerContextResizer?.setAttribute("aria-valuenow", String(Math.round(effectiveWidth)));
   elements.explorerContextResizer?.setAttribute("aria-valuemax", String(maxExplorerContextWidth()));
+  window.dispatchEvent(new CustomEvent(SHARED_CONTEXT_WIDTH_EVENT, {
+    detail: { source: "explorer", width: effectiveWidth }
+  }));
   return collapsed;
 }
 
@@ -1443,6 +1447,12 @@ function commitExplorerContextWidth(collapsed) {
 function wireExplorerContextResizer() {
   const handle = elements.explorerContextResizer;
   if (!handle) return;
+  window.addEventListener(SHARED_CONTEXT_WIDTH_EVENT, (event) => {
+    if (event.detail?.source !== "credit-risk") return;
+    const collapsed = applyExplorerContextWidth(Number(event.detail.width));
+    if (event.detail.complete) commitExplorerContextWidth(collapsed);
+    else if (!collapsed) explorerContextWidth = Number(handle.getAttribute("aria-valuenow"));
+  });
   handle.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();

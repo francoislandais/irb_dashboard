@@ -147,7 +147,7 @@ import {
   clearCostOfRiskAuditTableView,
   renderCostOfRiskAuditTableView
 } from "./costOfRiskAuditTableView.js?v=20260812-costofrisk-domain-split";
-import { openExplorerPoint } from "./explorerView.js?v=20261113-compact-shell-v3";
+import { openExplorerPoint } from "./explorerView.js?v=20261203-shared-panel-resize";
 import { renderCostOfRiskRatioDenominatorControls as renderRatioDenominatorControls } from "./costOfRiskRatioDenominatorView.js?v=20260828-summary-display-mode";
 import {
   clearCostOfRiskEmptyPanelsView,
@@ -181,7 +181,7 @@ import {
 import { showContextMenu } from "./contextMenu.js?v=20260710-audit-trail";
 import { formatBasisPointsValue, formatContributionPercentValue, formatMetricValue, formatSignedMetricValue } from "../data/core/formatting.js?v=20260925-percent-scale";
 import { getLatestState } from "./appState.js";
-import { costOfRiskElements as elements } from "./costOfRiskElements.js?v=20260806-cell-selection";
+import { costOfRiskElements as elements } from "./costOfRiskElements.js?v=20261203-shared-panel-resize";
 import {
   COST_OF_RISK_FINE_COUNTERPARTY_UNSUPPORTED_TABS,
   COST_OF_RISK_STAGE_FILTER_UNSUPPORTED_TABS
@@ -296,6 +296,7 @@ let costOfRiskDefinitionComparisonChart = null;
 let costOfRiskWaterfallChart = null;
 let costOfRiskPeerSelectionActions = null;
 let latestCostOfRiskFilterOptions = null;
+const SHARED_CONTEXT_WIDTH_EVENT = "agora:context-panel-width";
 const costOfRiskFilterPreviewRenderer = createCostOfRiskFilterPreviewRenderer({
   getPreviewValue: (kind, value) => formatCostOfRiskFilterPreviewValue(getCostOfRiskFilterSelectionPreviewValue(kind, value))
 });
@@ -586,6 +587,7 @@ export function wireCreditRiskUi(actions, rerender) {
   setActiveModule = actions.setActiveModule;
   updateSelectedJst = actions.updateSelectedJst;
   updateSelectedUnit = actions.updateSelectedUnit;
+  wireCostOfRiskContextResizer();
   elements.costOfRiskAsset?.addEventListener("change", (event) => {
     pendingCostOfRiskUrlFilters.delete("asset");
     activeCostOfRiskFilters.asset = event.target.value;
@@ -835,6 +837,75 @@ export function wireCreditRiskUi(actions, rerender) {
       closeCostOfRiskFilterMenus();
       rerenderApp(actions.getState());
     });
+  });
+}
+
+function maxCostOfRiskContextWidth() {
+  return Math.max(0, Math.min(640, (elements.costOfRiskDashboard?.clientWidth || 940) - 280));
+}
+
+function applyCostOfRiskContextWidth(width) {
+  const maximum = maxCostOfRiskContextWidth();
+  const bounded = Math.max(0, Math.min(Number(width) || 0, maximum));
+  const effectiveWidth = bounded <= 12 ? 0 : bounded;
+  elements.costOfRiskDashboard?.style.setProperty("--credit-risk-context-width", `${effectiveWidth}px`);
+  elements.costOfRiskContextResizer?.setAttribute("aria-valuenow", String(Math.round(effectiveWidth)));
+  elements.costOfRiskContextResizer?.setAttribute("aria-valuemax", String(maximum));
+  return effectiveWidth;
+}
+
+function wireCostOfRiskContextResizer() {
+  const handle = elements.costOfRiskContextResizer;
+  if (!handle) return;
+  let savedWidth = 300;
+  try {
+    const stored = Number(window.localStorage.getItem("agora-explorer-context-width"));
+    if (Number.isFinite(stored) && stored >= 160) savedWidth = stored;
+  } catch { /* The current width still works when local storage is unavailable. */ }
+  applyCostOfRiskContextWidth(savedWidth);
+
+  window.addEventListener(SHARED_CONTEXT_WIDTH_EVENT, (event) => {
+    if (event.detail?.source === "explorer") applyCostOfRiskContextWidth(event.detail.width);
+  });
+  const broadcast = (complete = false) => {
+    window.dispatchEvent(new CustomEvent(SHARED_CONTEXT_WIDTH_EVENT, {
+      detail: { source: "credit-risk", width: Number(handle.getAttribute("aria-valuenow")), complete }
+    }));
+  };
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("is-dragging");
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    const left = elements.costOfRiskDashboard?.getBoundingClientRect().left || 0;
+    applyCostOfRiskContextWidth(event.clientX - left);
+    broadcast();
+  });
+  const finish = (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    handle.releasePointerCapture(event.pointerId);
+    handle.classList.remove("is-dragging");
+    broadcast(true);
+  };
+  handle.addEventListener("pointerup", finish);
+  handle.addEventListener("pointercancel", finish);
+  handle.addEventListener("keydown", (event) => {
+    const current = Number(handle.getAttribute("aria-valuenow"));
+    let next;
+    if (event.key === "ArrowLeft") next = current - 24;
+    else if (event.key === "ArrowRight") next = current + 24;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = maxCostOfRiskContextWidth();
+    else return;
+    event.preventDefault();
+    applyCostOfRiskContextWidth(next);
+    broadcast(true);
+  });
+  window.addEventListener("resize", () => {
+    applyCostOfRiskContextWidth(Number(handle.getAttribute("aria-valuenow")));
   });
 }
 
@@ -3588,7 +3659,6 @@ function renderCostOfRiskJstSelectionPanel() {
         updateCostOfRiskJstPanelSelection(intro, jstCode);
         updateSelectedJst(jstCode);
       }, {
-        description: identity ? `${identity.jstCode} · ${identity.institutionId}` : jstCode,
         preview: { kind: "jst", token: previewToken, value: jstCode }
       }, costOfRiskFilterPreviewRenderer);
       row.dataset.costOfRiskJstCode = jstCode;
