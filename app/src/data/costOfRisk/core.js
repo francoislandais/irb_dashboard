@@ -775,7 +775,16 @@ export function getCostOfRiskReferenceIndex(referenceColumns, referenceDate = ""
 }
 
 function getCostOfRiskYMappings(state) {
-  return state.dimensionMapping?.list?.(COST_OF_RISK_TABLE_ID, "y_axis_rc_code") ?? [];
+  return getLatestCostOfRiskMappings(state, COST_OF_RISK_TABLE_ID);
+}
+
+function getLatestCostOfRiskMappings(state, tableId) {
+  // The bundled mapping contains successive frameworks. A code is a single
+  // reported row; summing its repeated taxonomy entries would inflate it.
+  const byCode = new Map();
+  (state.dimensionMapping?.list?.(tableId, "y_axis_rc_code") ?? [])
+    .forEach((mapping) => byCode.set(mapping.code, mapping));
+  return [...byCode.values()];
 }
 
 export function getCostOfRiskBalanceSheetAllowanceDescriptors(state) {
@@ -870,10 +879,19 @@ export function getCostOfRiskStageBoxYSelection(state, filters = {}) {
 }
 
 function getCostOfRiskStageAxisYSelection(state, filters = {}, config) {
-  const descriptors = getCostOfRiskStageAxisYMappings(state, config.tableId)
-    .filter((mapping) => !config.descriptionPrefix || String(mapping.fullDescription ?? mapping.description ?? "").startsWith(config.descriptionPrefix))
-    .map(describeCostOfRiskStageAxisYAxisPoint);
   const normalizedFilters = normalizeCostOfRiskFilters(filters);
+  const descriptors = getCostOfRiskStageAxisYMappings(state, config.tableId)
+    .filter((mapping) => {
+      if (!config.descriptionPrefix) return true;
+      const path = mapping.pathComponents ?? splitMappingPath(mapping.fullDescription ?? mapping.description);
+      if (config.tableId === COST_OF_RISK_STAGE_BOX_TABLE_ID
+        && config.descriptionPrefix === COST_OF_RISK_STAGE_BOX_DESCRIPTION_PREFIX
+        && (normalizedFilters.asset || normalizedFilters.counterparty)) {
+        return path[0] !== "Off-balance sheet exposures";
+      }
+      return String(mapping.fullDescription ?? mapping.description ?? "").startsWith(config.descriptionPrefix);
+    })
+    .map(describeCostOfRiskStageAxisYAxisPoint);
   const asset = normalizedFilters.asset;
   const counterparty = normalizedFilters.counterparty;
 
@@ -885,7 +903,11 @@ function getCostOfRiskStageAxisYSelection(state, filters = {}, config) {
   }
 
   if (!asset && !counterparty) {
-    const total = descriptors.find((descriptor) => descriptor.terminal === config.totalLabel);
+    // F_18.00 names its total "Debt instruments other than held for trading
+    // or trading"; the shorter business label is retained across views.
+    // Match that taxonomic extension without relying on an exact label.
+    const total = descriptors.find((descriptor) => descriptor.terminal === config.totalLabel
+      || descriptor.terminal.startsWith(`${config.totalLabel} or `));
     return {
       codes: total ? [total.code] : [],
       label: config.totalLabel
@@ -919,7 +941,7 @@ function combineCostOfRiskStageAxisYSelections(selections, label, options = {}) 
 }
 
 function getCostOfRiskStageAxisYMappings(state, tableId) {
-  return state.dimensionMapping?.list?.(tableId, "y_axis_rc_code") ?? [];
+  return getLatestCostOfRiskMappings(state, tableId);
 }
 
 function describeCostOfRiskStageAxisYAxisPoint(mapping) {
@@ -962,7 +984,12 @@ function describeCostOfRiskYAxisPoint(mapping) {
 }
 
 function findCostOfRiskStage(parts) {
-  return parts.find((part) => STAGE_LABELS.includes(part) || part === "POCI") ?? "";
+  for (const part of parts) {
+    const stage = /\bStage ([123])\b/i.exec(part);
+    if (stage) return `Stage ${stage[1]}`;
+    if (/purchased or originated credit-impaired|\bPOCI\b/i.test(part)) return "POCI";
+  }
+  return "";
 }
 
 function findCostOfRiskCounterparty(parts) {
@@ -1115,7 +1142,9 @@ export function matchesCostOfRiskFilterDescriptor(descriptor, filters) {
 export function isCostOfRiskAggregationPoint(descriptor, filters) {
   if (filters.counterparty) return isCostOfRiskCounterpartyLabel(descriptor.terminal, descriptor.counterparty);
   if (filters.asset) return descriptor.terminal === descriptor.asset;
-  if (filters.stage) return descriptor.terminal === descriptor.stage;
+  if (filters.stage) return descriptor.terminal === descriptor.stage
+    || descriptor.terminal.endsWith(`(${descriptor.stage})`)
+    || (descriptor.stage === "POCI" && /^Allowances for purchased or originated credit-impaired financial assets$/i.test(descriptor.terminal));
 
   return descriptor.stage && (
     descriptor.terminal === descriptor.stage
