@@ -297,7 +297,7 @@ let costOfRiskWaterfallChart = null;
 let costOfRiskPeerSelectionActions = null;
 let latestCostOfRiskFilterOptions = null;
 const costOfRiskFilterPreviewRenderer = createCostOfRiskFilterPreviewRenderer({
-  getPreviewValue: (kind, value) => getCostOfRiskFilterSelectionPreviewValue(kind, value)
+  getPreviewValue: (kind, value) => formatCostOfRiskFilterPreviewValue(getCostOfRiskFilterSelectionPreviewValue(kind, value))
 });
 
 // Side-panel selection remains available from each chip's separate chevron.
@@ -2373,15 +2373,6 @@ function renderCostOfRiskWaterfallTitle(displayMode = "amount", denominator = nu
   if (elements.costOfRiskWaterfallTitle) elements.costOfRiskWaterfallTitle.textContent = activeCostOfRiskWaterfallTitleText;
 }
 
-function getCostOfRiskUnitLongLabel(selectedUnit) {
-  return {
-    billions: "EUR billion",
-    euros: "EUR",
-    millions: "EUR million",
-    thousands: "EUR thousand"
-  }[selectedUnit] ?? "EUR million";
-}
-
 function getCostOfRiskAuditReferenceIndex(audit, referenceDate = activeCostOfRiskReferenceDate) {
   const dates = audit?.dates ?? [];
   const index = dates.findIndex((date) => date.label === referenceDate);
@@ -2396,7 +2387,7 @@ function getCostOfRiskAuditRowValue(audit, predicate, referenceDate = activeCost
 
 function formatCostOfRiskSelectedAmount(value, selectedUnit, signed = false) {
   if (!Number.isFinite(value)) return "-";
-  return `${signed ? formatSignedMetricValue(value, selectedUnit) : formatMetricValue(value, selectedUnit)} ${getCostOfRiskUnitLongLabel(selectedUnit)}`;
+  return signed ? formatSignedMetricValue(value, selectedUnit) : formatMetricValue(value, selectedUnit);
 }
 
 function formatCostOfRiskSelectedDisplayValue(value, displayMode, selectedUnit, signed = true) {
@@ -2671,9 +2662,7 @@ function getCostOfRiskRatioSelectedDriver(row, selectedCell) {
 }
 
 function formatCostOfRiskRatioSelectedCellValue(value, metric, selectedUnit, formatter) {
-  const formatted = formatter(value, metric, selectedUnit);
-  if (!Number.isFinite(value) || metric === "ratio" || metric === "variation" || metric.endsWith("Effect")) return formatted;
-  return `${formatted} ${getCostOfRiskUnitLongLabel(selectedUnit)}`;
+  return formatter(value, metric, selectedUnit);
 }
 
 function renderCostOfRiskStageRatioAuditPanel(stageRatio, state, options = {}) {
@@ -2926,12 +2915,11 @@ function getCostOfRiskSummarySelectionDescription({
   const dateLabel = formatReferenceQuarterLabel(summary.referenceDate);
   const rowLabel = row?.label ?? "the selected row";
   const scopePhrase = getCostOfRiskSummarySelectedScopePhrase(isCounterpartyCell);
-  const unitLabel = getCostOfRiskUnitLongLabel(selectedUnit);
   const numerator = getCostOfRiskSummaryNumeratorValue(row, cell, selectedCell);
-  const numeratorLabel = Number.isFinite(numerator) ? `${formatMetricValue(numerator, selectedUnit)} ${unitLabel}` : "the selected amount";
+  const numeratorLabel = Number.isFinite(numerator) ? formatMetricValue(numerator, selectedUnit) : "the selected amount";
   const denominator = getCostOfRiskSummaryDenominatorValue(row, cell, selectedCell);
   const denominatorLabel = Number.isFinite(denominator)
-    ? `${formatMetricValue(denominator, selectedUnit)} ${unitLabel}`
+    ? formatMetricValue(denominator, selectedUnit)
     : "";
   const displayedSelectionValue = getCostOfRiskSummarySelectedDataEmphasisValue(row, cell, selectedCell, selectedUnit);
 
@@ -2964,16 +2952,15 @@ function getCostOfRiskSummarySelectedDataEmphasisValue(row, cell, selectedCell, 
     return formatCostOfRiskSummaryAuditValue(cell, selectedCell, selectedUnit);
   }
 
-  const unitLabel = getCostOfRiskUnitLongLabel(selectedUnit);
   if (selectedCell.kind === "mom") {
     return Number.isFinite(cell?.mom)
-      ? `${formatSignedMetricValue(cell.mom, selectedUnit)} ${unitLabel}`
+      ? formatSignedMetricValue(cell.mom, selectedUnit)
       : "";
   }
 
   const numerator = getCostOfRiskSummaryNumeratorValue(row, cell, selectedCell);
   return Number.isFinite(numerator)
-    ? `${formatMetricValue(numerator, selectedUnit)} ${unitLabel}`
+    ? formatMetricValue(numerator, selectedUnit)
     : "";
 }
 
@@ -3855,7 +3842,7 @@ function getCostOfRiskFilterSelectionPreviewValue(kind, value) {
 
 function formatCostOfRiskFilterPreviewValue(value) {
   return String(value ?? "")
-    .replace(/\s+EUR million\b/g, "")
+    .replace(/\s+EUR(?:\s+(?:billion|million|thousand))?$/i, "")
     .trim();
 }
 

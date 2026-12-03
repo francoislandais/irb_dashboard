@@ -23,7 +23,7 @@ import {
   storeFileHandle
 } from "./data/localFileSource.js?v=20260704-local-source";
 import { createDataStore } from "./data/dataStore.js?v=20261020-capital-impact";
-import { renderAppState, wireUi } from "./ui/dataScreen.js?v=20261203-definition-dropdown";
+import { renderAppState, wireUi } from "./ui/dataScreen.js?v=20261203-no-redundant-currency";
 import {
   buildStandaloneHtml,
   getStandaloneModuleDependencies,
