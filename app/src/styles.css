@@ -5907,7 +5907,7 @@ th[aria-sort="descending"] .explorer-date-sort-button {
 .app-shell.is-sidebar-collapsed {
   --module-nav-width: 0px;
 }
-.app-shell:has(.explorer-view.is-visible)::before {
+.app-shell:has(.explorer-view.is-visible, .credit-risk-view.is-visible)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -6122,7 +6122,7 @@ html:not([data-standalone="true"]) .app-shell {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-html:not([data-standalone="true"]) .app-shell:has(.explorer-view.is-visible)::before {
+html:not([data-standalone="true"]) .app-shell:has(.explorer-view.is-visible, .credit-risk-view.is-visible)::before {
   display: none;
 }
 

@@ -3616,3 +3616,29 @@
     min-height: 180px;
   }
 }
+
+/* In standalone exports, Credit Risk tabs share the compact title strip with
+   Explorer's dimension tabs. The filter row remains below the strip. */
+html[data-standalone="true"] .cost-of-risk-main {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+html[data-standalone="true"] .cost-of-risk-tabs {
+  box-sizing: border-box;
+  position: fixed;
+  top: 0;
+  left: calc(var(--module-nav-width) + 344px);
+  width: calc(100vw - var(--module-nav-width) - 368px);
+  max-width: none;
+  height: 48px;
+  padding: 6px 2px;
+  z-index: 43;
+}
+
+html[data-standalone="true"] .cost-of-risk-active-filters {
+  grid-row: 1;
+}
+
+html[data-standalone="true"] .cost-of-risk-scroll {
+  grid-row: 2;
+}
