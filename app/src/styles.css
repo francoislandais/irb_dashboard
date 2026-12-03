@@ -6115,3 +6115,49 @@ html[data-no-sidebar="true"] .sidebar,
 html[data-no-sidebar="true"] .sidebar-toggle {
   display: none !important;
 }
+
+/* The development server keeps its global controls; standalone exports retain
+   the compact title strip and the Explorer buttons beside it. */
+html:not([data-standalone="true"]) .app-shell {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+html:not([data-standalone="true"]) .app-shell:has(.explorer-view.is-visible)::before {
+  display: none;
+}
+
+html:not([data-standalone="true"]) .app-header {
+  width: 100%;
+  grid-template-columns: minmax(190px, 23vw) minmax(0, 1fr);
+  overflow: visible;
+  background: var(--primary-dark);
+}
+
+html:not([data-standalone="true"]) .app-header .global-bar {
+  display: flex;
+}
+
+html:not([data-standalone="true"]) .sidebar,
+html:not([data-standalone="true"]) .main-view,
+html:not([data-standalone="true"]) .app-shell.is-header-hidden .main-view {
+  grid-row: 2;
+}
+
+html:not([data-standalone="true"]) .main-view:not(:has(> .explorer-view.is-visible)) {
+  padding-top: 3px;
+}
+
+html:not([data-standalone="true"]) .explorer-context-panel,
+html:not([data-standalone="true"]) .explorer-workspace.is-context-detail-collapsed .explorer-context-panel {
+  padding-top: 0;
+}
+
+html:not([data-standalone="true"]) .explorer-main-pane .axis-tabs,
+html:not([data-standalone="true"]) .explorer-workspace.is-context-detail-collapsed .axis-tabs {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  height: auto;
+  padding: 2px 2px 6px;
+}

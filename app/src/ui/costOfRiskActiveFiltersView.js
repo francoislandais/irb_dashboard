@@ -185,6 +185,27 @@ export function renderCostOfRiskActiveFiltersView({
       : [])
   ];
 
+  chips.forEach((chip) => {
+    const toggle = chip.querySelector(".cost-of-risk-filter-chip-toggle");
+    if (!toggle) return;
+    const topic = toggle.dataset.costOfRiskDefinitionFilterToggle
+      ? "filter-selection:definition"
+      : ({
+        asset: "filter-selection:instrument",
+        balanceScope: "filter-selection:balanceScope",
+        counterparty: "filter-selection:counterparty",
+        displayMode: "display-mode",
+        jst: "jst-code",
+        periodMode: "period-mode",
+        referenceDate: "reference-date",
+        stage: "filter-selection:stage",
+        unit: "unit"
+      })[toggle.dataset.costOfRiskQuickFilter];
+    if (!topic) return;
+    toggle.dataset.costOfRiskDropdownTopic = topic;
+    toggle.setAttribute("aria-haspopup", "listbox");
+    toggle.setAttribute("aria-expanded", "false");
+  });
   container.replaceChildren(...chips);
   container.classList.toggle("is-empty", activeItems.length === 0);
 }

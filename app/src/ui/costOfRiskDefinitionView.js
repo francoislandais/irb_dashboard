@@ -448,7 +448,10 @@ function createCostOfRiskDefinitionButton(definitionId, definitionModel) {
   definitionButton.type = "button";
   definitionButton.className = "cost-of-risk-definition-local-chip";
   definitionButton.dataset.costOfRiskDefinitionFilterToggle = "true";
+  definitionButton.dataset.costOfRiskDropdownTopic = "filter-selection:definition";
   definitionButton.setAttribute("aria-label", "Change cost of risk definition");
+  definitionButton.setAttribute("aria-haspopup", "dialog");
+  definitionButton.setAttribute("aria-expanded", "false");
   const definitionPrefix = document.createElement("span");
   definitionPrefix.className = "cost-of-risk-definition-local-chip-prefix";
   definitionPrefix.textContent = "Cost of risk:";

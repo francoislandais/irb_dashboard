@@ -818,6 +818,52 @@
   background: rgba(36, 53, 45, 0.08);
 }
 
+.cost-of-risk-filter-dropdown {
+  background: #ffffff;
+  border: 1px solid #d5e0e3;
+  border-radius: 9px;
+  box-shadow: 0 12px 30px rgba(20, 54, 70, 0.16);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 5px;
+  position: fixed;
+  z-index: 1000;
+}
+
+.cost-of-risk-filter-dropdown .cost-of-risk-audit-intro {
+  gap: 5px;
+}
+
+.cost-of-risk-filter-dropdown .cost-of-risk-audit-intro-eyebrow {
+  display: none;
+}
+
+.cost-of-risk-filter-dropdown .cost-of-risk-audit-intro-title {
+  color: #527385;
+  font-size: 0.78rem;
+  font-weight: 500;
+  margin: 3px 5px 5px;
+}
+
+.cost-of-risk-filter-dropdown .cost-of-risk-filter-selection-option {
+  column-gap: 6px;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  min-height: 28px;
+  padding: 5px 6px;
+}
+
+.cost-of-risk-filter-dropdown--definition .cost-of-risk-audit-intro-lead,
+.cost-of-risk-filter-dropdown--definition .cost-of-risk-filter-selection-option-description,
+.cost-of-risk-filter-dropdown--definition .cost-of-risk-filter-selection-option-source {
+  display: none;
+}
+
+/* Magnitudes are still calculated; the bar decoration is temporarily off. */
+.cost-of-risk-filter-dropdown .cost-of-risk-filter-selection-option-bar,
+.cost-of-risk-audit-panel .cost-of-risk-filter-selection-option-bar {
+  display: none;
+}
+
 .cost-of-risk-filter-chip--unit.is-open .cost-of-risk-filter-chip-toggle {
   background: rgba(36, 53, 45, 0.08);
 }

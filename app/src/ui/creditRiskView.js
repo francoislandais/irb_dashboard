@@ -131,11 +131,11 @@ import {
 } from "./costOfRiskMovementTimeSeriesView.js?v=20260917-kri-unit-fix";
 import {
   renderCostOfRiskDefinitionView
-} from "./costOfRiskDefinitionView.js?v=20260917-kri-unit-fix";
+} from "./costOfRiskDefinitionView.js?v=20261203-definition-dropdown";
 import {
   renderCostOfRiskCoreDefinitionTables
 } from "./costOfRiskCoreDefinitionView.js?v=20260802-readable-selection-phrases";
-import { renderCostOfRiskActiveFiltersView } from "./costOfRiskActiveFiltersView.js?v=20260925-institution-id";
+import { renderCostOfRiskActiveFiltersView } from "./costOfRiskActiveFiltersView.js?v=20261203-filter-dropdown-compact-v2";
 import { getInstitutionDisplayInfo } from "../data/institutionDictionary.js";
 import { createUnitSelectionPanel, UNIT_FILTER_OPTIONS } from "./unitFilterView.js?v=20260910-context-title-only";
 import {
@@ -229,6 +229,9 @@ let setActiveModule = () => {};
 let updateSelectedJst = () => {};
 let updateSelectedUnit = () => {};
 let costOfRiskQuickFilterMenu = null;
+let costOfRiskFilterDropdown = null;
+let costOfRiskFilterDropdownAnchor = null;
+let costOfRiskPanelRenderTarget = null;
 let activeCostOfRiskXAxisCode = COST_OF_RISK_X_AXIS_CODE;
 let activeCostOfRiskSmoothingWindow = 4;
 let activeCostOfRiskLastSmoothingWindow = 4;
@@ -280,7 +283,7 @@ let activeCostOfRiskAuditIntroTab = "";
 // tab's stale content in the shared panel.
 let lastRenderedCostOfRiskAuditPanelTab = "";
 let didCostOfRiskAuditPanelTabJustChange = false;
-let activeCostOfRiskHelpTopic = "";
+let activeCostOfRiskHelpTopic = "jst-code";
 let activeCostOfRiskSelectedDataSummaryNode = null;
 let activeCostOfRiskDataAuditRequested = false;
 let activeCostOfRiskDataAuditPinned = false;
@@ -293,23 +296,13 @@ let costOfRiskDefinitionComparisonChart = null;
 let costOfRiskWaterfallChart = null;
 let costOfRiskPeerSelectionActions = null;
 let latestCostOfRiskFilterOptions = null;
-let costOfRiskHelpTopicHistory = [""];
-let costOfRiskHelpTopicHistoryIndex = 0;
 const costOfRiskFilterPreviewRenderer = createCostOfRiskFilterPreviewRenderer({
   getPreviewValue: (kind, value) => getCostOfRiskFilterSelectionPreviewValue(kind, value)
 });
 
-// Filter chips (instrument/counterparty/stage/definition) no longer open an
-// inline dropdown: clicking a chip shows its options as a "filter-selection"
-// help topic in the context panel, so selection stays visible
-// instead of covering the rows below it.
+// Side-panel selection remains available from each chip's separate chevron.
 function isCostOfRiskFilterSelectionTopicOpen(kind) {
   return activeCostOfRiskHelpTopic === `${COST_OF_RISK_FILTER_SELECTION_TOPIC_PREFIX}${kind}`;
-}
-
-function toggleCostOfRiskFilterSelectionTopic(kind) {
-  const topic = `${COST_OF_RISK_FILTER_SELECTION_TOPIC_PREFIX}${kind}`;
-  setCostOfRiskHelpTopic(activeCostOfRiskHelpTopic === topic ? "" : topic);
 }
 
 function getActiveCostOfRiskCustomDefinitionXCodes(definitionId = activeCostOfRiskDefinitionId) {
@@ -458,7 +451,6 @@ function applyCostOfRiskUrlState() {
   }
   if (urlState.summaryBreakdown) activeCostOfRiskSummaryBreakdown = urlState.summaryBreakdown;
   if (urlState.selection) applyCostOfRiskUrlSelection(activeCostOfRiskTab, urlState.selection);
-  if (urlState.panel) activeCostOfRiskHelpTopic = urlState.panel;
 }
 
 function normalizeActiveCostOfRiskTab() {
@@ -627,113 +619,11 @@ export function wireCreditRiskUi(actions, rerender) {
   window.addEventListener("resize", updateCostOfRiskTabsFade);
   elements.costOfRiskActiveFilters?.addEventListener("click", (event) => {
     closeCostOfRiskQuickFilterMenu();
-    const jstHelp = event.target.closest?.("[data-cost-of-risk-jst-help]");
-    if (jstHelp) {
+    const dropdownButton = event.target.closest?.("[data-cost-of-risk-dropdown-topic]");
+    if (dropdownButton) {
       event.preventDefault();
       event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      setCostOfRiskHelpTopic("jst-code");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const referenceDateHelp = event.target.closest?.("[data-cost-of-risk-reference-date-help]");
-    if (referenceDateHelp) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      setCostOfRiskHelpTopic("reference-date");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const unitHelp = event.target.closest?.("[data-cost-of-risk-unit-help]");
-    if (unitHelp) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      setCostOfRiskHelpTopic("unit");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const displayModeToggle = event.target.closest?.("[data-cost-of-risk-display-mode-toggle]");
-    if (displayModeToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      setCostOfRiskHelpTopic("display-mode");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const periodModeToggle = event.target.closest?.("[data-cost-of-risk-period-mode-toggle]");
-    if (periodModeToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      setCostOfRiskHelpTopic("period-mode");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const definitionToggle = event.target.closest?.("[data-cost-of-risk-definition-filter-toggle]");
-    if (definitionToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      toggleCostOfRiskFilterSelectionTopic("definition");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const instrumentToggle = event.target.closest?.("[data-cost-of-risk-instrument-filter-toggle]");
-    if (instrumentToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      toggleCostOfRiskFilterSelectionTopic("instrument");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const counterpartyToggle = event.target.closest?.("[data-cost-of-risk-counterparty-filter-toggle]");
-    if (counterpartyToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      toggleCostOfRiskFilterSelectionTopic("counterparty");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const balanceScopeToggle = event.target.closest?.("[data-cost-of-risk-balance-scope-filter-toggle]");
-    if (balanceScopeToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      toggleCostOfRiskFilterSelectionTopic("balanceScope");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
-      return;
-    }
-
-    const stageToggle = event.target.closest?.("[data-cost-of-risk-stage-filter-toggle]");
-    if (stageToggle) {
-      event.preventDefault();
-      event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      toggleCostOfRiskFilterSelectionTopic("stage");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
+      toggleCostOfRiskFilterDropdown(dropdownButton);
       return;
     }
 
@@ -754,6 +644,12 @@ export function wireCreditRiskUi(actions, rerender) {
     openCostOfRiskQuickFilterMenu(target, target.dataset.costOfRiskQuickFilter, actions);
   });
   document.addEventListener("click", (event) => {
+    if (costOfRiskFilterDropdown
+      && !costOfRiskFilterDropdown.contains(event.target)
+      && !elements.costOfRiskActiveFilters?.contains(event.target)
+      && !costOfRiskFilterDropdownAnchor?.contains(event.target)) {
+      closeCostOfRiskFilterDropdown();
+    }
     if (costOfRiskQuickFilterMenu && !costOfRiskQuickFilterMenu.contains(event.target)) {
       closeCostOfRiskQuickFilterMenu();
     }
@@ -769,10 +665,16 @@ export function wireCreditRiskUi(actions, rerender) {
     }, 0);
   }, true);
   window.addEventListener("blur", closeCostOfRiskQuickFilterMenu);
-  window.addEventListener("resize", closeCostOfRiskQuickFilterMenu);
+  window.addEventListener("resize", () => {
+    closeCostOfRiskQuickFilterMenu();
+    closeCostOfRiskFilterDropdown();
+  });
   document.addEventListener("scroll", closeCostOfRiskQuickFilterMenu, true);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeCostOfRiskQuickFilterMenu();
+    if (event.key === "Escape") {
+      closeCostOfRiskQuickFilterMenu();
+      closeCostOfRiskFilterDropdown();
+    }
   });
   elements.costOfRiskDashboard?.addEventListener("click", (event) => {
     if (activeCostOfRiskDataAuditPinned && event.target.closest?.("[data-cost-of-risk-calculation-detail]")) {
@@ -783,10 +685,7 @@ export function wireCreditRiskUi(actions, rerender) {
     if (definitionToggle) {
       event.preventDefault();
       event.stopPropagation();
-      closeCostOfRiskFilterMenus();
-      toggleCostOfRiskFilterSelectionTopic("definition");
-      pulseCostOfRiskContextPanel();
-      rerenderApp(actions.getState());
+      toggleCostOfRiskFilterDropdown(definitionToggle);
       return;
     }
 
@@ -1620,6 +1519,60 @@ function closeCostOfRiskQuickFilterMenu() {
   costOfRiskQuickFilterMenu = null;
 }
 
+function closeCostOfRiskFilterDropdown() {
+  costOfRiskFilterDropdown?.remove();
+  costOfRiskFilterDropdownAnchor?.setAttribute("aria-expanded", "false");
+  costOfRiskFilterDropdown = null;
+  costOfRiskFilterDropdownAnchor = null;
+}
+
+function toggleCostOfRiskFilterDropdown(anchor) {
+  if (costOfRiskFilterDropdownAnchor === anchor) {
+    closeCostOfRiskFilterDropdown();
+    return;
+  }
+  closeCostOfRiskFilterDropdown();
+  closeCostOfRiskFilterMenus();
+  const menu = document.createElement("div");
+  menu.className = "cost-of-risk-filter-dropdown";
+  menu.classList.toggle("cost-of-risk-filter-dropdown--definition", anchor.dataset.costOfRiskDropdownTopic === "filter-selection:definition");
+  menu.setAttribute("role", "dialog");
+  menu.setAttribute("aria-label", anchor.getAttribute("aria-label") || "Filter options");
+  document.body.append(menu);
+  costOfRiskFilterDropdown = menu;
+  costOfRiskFilterDropdownAnchor = anchor;
+  anchor.setAttribute("aria-expanded", "true");
+
+  const previousTopic = activeCostOfRiskHelpTopic;
+  activeCostOfRiskHelpTopic = anchor.dataset.costOfRiskDropdownTopic;
+  costOfRiskPanelRenderTarget = menu;
+  try {
+    renderCostOfRiskHelpPanel();
+  } finally {
+    costOfRiskPanelRenderTarget = null;
+    activeCostOfRiskHelpTopic = previousTopic;
+  }
+
+  const bounds = anchor.getBoundingClientRect();
+  const topic = anchor.dataset.costOfRiskDropdownTopic;
+  const preferredWidth = topic === "jst-code" || topic === "display-mode" || topic === "filter-selection:definition" ? 360 : 310;
+  const width = Math.min(preferredWidth, window.innerWidth - 16);
+  menu.style.width = `${width}px`;
+  menu.style.left = `${Math.max(8, Math.min(bounds.left, window.innerWidth - width - 8))}px`;
+  const availableBelow = window.innerHeight - bounds.bottom - 8;
+  const availableAbove = bounds.top - 8;
+  if (availableBelow < 220 && availableAbove > availableBelow) {
+    menu.style.maxHeight = `${Math.max(120, availableAbove - 8)}px`;
+    menu.style.bottom = `${window.innerHeight - bounds.top + 6}px`;
+  } else {
+    menu.style.maxHeight = `${Math.max(120, availableBelow - 8)}px`;
+    menu.style.top = `${bounds.bottom + 6}px`;
+  }
+  menu.addEventListener("click", (event) => {
+    if (event.target.closest(".cost-of-risk-filter-selection-option")) queueMicrotask(closeCostOfRiskFilterDropdown);
+  });
+}
+
 function getCostOfRiskQuickFilterOptions(kind, state) {
   const createOptions = (options, activeValue, select) => (options ?? []).map((option) => ({
     active: option.value === activeValue,
@@ -2261,6 +2214,9 @@ function renderCostOfRiskActiveFilters(filterOptions) {
     stageTransferDisplayMenuOpen: displayModePanelOpen,
     unitMenuOpen: activeCostOfRiskHelpTopic === "unit"
   });
+  if (costOfRiskFilterDropdownAnchor && !costOfRiskFilterDropdownAnchor.isConnected) {
+    closeCostOfRiskFilterDropdown();
+  }
 }
 
 function getActiveCostOfRiskDisplayMode() {
@@ -3259,29 +3215,10 @@ function clearCostOfRiskHelpTopic() {
   setCostOfRiskHelpTopic("");
 }
 
-function setCostOfRiskHelpTopic(topic) {
-  const nextTopic = topic || "";
-  if (nextTopic) {
-    activeCostOfRiskDataAuditRequested = false;
-    activeCostOfRiskDataAuditPinned = false;
-  }
-  activeCostOfRiskHelpTopic = nextTopic;
-  recordCostOfRiskHelpTopic(nextTopic);
-}
-
-function recordCostOfRiskHelpTopic(topic) {
-  if (costOfRiskHelpTopicHistory[costOfRiskHelpTopicHistoryIndex] === topic) return;
-  costOfRiskHelpTopicHistory = costOfRiskHelpTopicHistory.slice(0, costOfRiskHelpTopicHistoryIndex + 1);
-  costOfRiskHelpTopicHistory.push(topic);
-  costOfRiskHelpTopicHistoryIndex = costOfRiskHelpTopicHistory.length - 1;
-}
-
-function navigateCostOfRiskHelpTopicHistory(delta) {
-  const nextIndex = costOfRiskHelpTopicHistoryIndex + delta;
-  if (nextIndex < 0 || nextIndex >= costOfRiskHelpTopicHistory.length) return;
-  costOfRiskHelpTopicHistoryIndex = nextIndex;
-  activeCostOfRiskHelpTopic = costOfRiskHelpTopicHistory[costOfRiskHelpTopicHistoryIndex] || "";
-  if (!renderCostOfRiskHelpPanel()) renderCostOfRiskAuditPanelIntro();
+function setCostOfRiskHelpTopic() {
+  // The contextual list stays on institutions. Dropdown rendering temporarily
+  // sets another topic directly, without changing this persistent selection.
+  activeCostOfRiskHelpTopic = "jst-code";
 }
 
 // The selection pane (top of the panel) and the detail pane (below it) are
@@ -3291,8 +3228,12 @@ function navigateCostOfRiskHelpTopicHistory(delta) {
 // function permitted to write to it, and is called every time the selected
 // data summary changes, independently of whatever the detail pane shows.
 function replaceCostOfRiskAuditPanelContent(...nodes) {
-  if (!elements.costOfRiskAuditPanelDetail) return;
-  elements.costOfRiskAuditPanelDetail.replaceChildren(...nodes);
+  const target = costOfRiskPanelRenderTarget || elements.costOfRiskAuditPanelDetail;
+  target?.replaceChildren(...nodes);
+}
+
+function getCostOfRiskPanelContentContainer() {
+  return costOfRiskPanelRenderTarget || elements.costOfRiskAuditPanelDetail;
 }
 
 function renderCostOfRiskSelectionPane() {
@@ -3384,7 +3325,7 @@ function renderCostOfRiskHelpPanel() {
     }
     const state = getLatestState();
     const panelKey = createCostOfRiskFilterSelectionPanelKey(state, filterName);
-    const existingPanel = elements.costOfRiskAuditPanelDetail
+    const existingPanel = getCostOfRiskPanelContentContainer()
       ?.querySelector?.("[data-cost-of-risk-filter-panel-key]");
     if (existingPanel?.dataset.costOfRiskFilterPanelKey === panelKey) {
       updateCostOfRiskStablePanelSelection(
@@ -3410,7 +3351,7 @@ function renderCostOfRiskHelpPanel() {
       renderPlaceholder: renderCostOfRiskAuditPanelPlaceholder,
       replaceContent: replaceCostOfRiskAuditPanelContent
     });
-    const renderedPanel = elements.costOfRiskAuditPanelDetail
+    const renderedPanel = getCostOfRiskPanelContentContainer()
       ?.querySelector?.(".cost-of-risk-filter-selection-panel");
     if (renderedPanel) renderedPanel.dataset.costOfRiskFilterPanelKey = panelKey;
     return true;
@@ -3461,7 +3402,7 @@ function renderCostOfRiskReferenceDateSelectionPanel() {
   const state = getLatestState();
   const referenceColumns = getReferenceColumns(state?.columns ?? []);
   const panelKey = createCostOfRiskReferenceDatePanelKey(state, referenceColumns);
-  const existingPanel = elements.costOfRiskAuditPanelDetail
+  const existingPanel = getCostOfRiskPanelContentContainer()
     ?.querySelector?.("[data-cost-of-risk-reference-panel-key]");
   if (existingPanel?.dataset.costOfRiskReferencePanelKey === panelKey) {
     updateCostOfRiskStablePanelSelection(existingPanel, activeCostOfRiskReferenceDate);
@@ -3519,7 +3460,7 @@ function renderCostOfRiskPeriodModeSelectionPanel() {
     options,
     referenceDate: activeCostOfRiskReferenceDate
   });
-  const existingPanel = elements.costOfRiskAuditPanelDetail
+  const existingPanel = getCostOfRiskPanelContentContainer()
     ?.querySelector?.("[data-cost-of-risk-period-panel-key]");
   if (existingPanel?.dataset.costOfRiskPeriodPanelKey === panelKey) {
     updateCostOfRiskStablePanelSelection(existingPanel, activeCostOfRiskPeriodMode);
@@ -3591,7 +3532,7 @@ function renderCostOfRiskDisplayModeSelectionPanel() {
     options,
     referenceDate: ""
   });
-  const existingPanel = elements.costOfRiskAuditPanelDetail
+  const existingPanel = getCostOfRiskPanelContentContainer()
     ?.querySelector?.("[data-cost-of-risk-display-panel-key]");
   if (existingPanel?.dataset.costOfRiskDisplayPanelKey === panelKey) {
     updateCostOfRiskStablePanelSelection(existingPanel, getCostOfRiskDisplayModeSelection());
@@ -3634,7 +3575,7 @@ function renderCostOfRiskJstSelectionPanel() {
   const state = getLatestState();
   const jstCodes = state?.jstOptions ?? [];
   const panelKey = createCostOfRiskJstSelectionPanelKey(state, jstCodes);
-  const existingPanel = elements.costOfRiskAuditPanelDetail
+  const existingPanel = getCostOfRiskPanelContentContainer()
     ?.querySelector?.("[data-cost-of-risk-jst-panel-key]");
   if (existingPanel?.dataset.costOfRiskJstPanelKey === panelKey) {
     updateCostOfRiskJstPanelSelection(existingPanel, state?.selectedJst);
@@ -4200,7 +4141,7 @@ function getCostOfRiskReferenceDatePreviewValue(state, referenceDate) {
 }
 
 function applyCostOfRiskFilterSelection(filterKey, value) {
-  costOfRiskFilterPreviewRenderer.captureSnapshot(elements.costOfRiskAuditPanelDetail);
+  costOfRiskFilterPreviewRenderer.captureSnapshot(costOfRiskFilterDropdown || elements.costOfRiskAuditPanelDetail);
   pendingCostOfRiskUrlFilters.delete(filterKey);
   if (filterKey === "stage") {
     setActiveCostOfRiskStageFilter(value);

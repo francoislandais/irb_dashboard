@@ -111,12 +111,15 @@ function getModuleUrl(path) {
 
   const transformed = source
     .replace(/(\\bfrom\\s*["'])([^"']+)(["'])/g, (match, prefix, specifier, suffix) => {
+      if (!specifier.startsWith(".")) return match;
       return \`\${prefix}\${getModuleUrl(resolveModulePath(path, specifier))}\${suffix}\`;
     })
     .replace(/(\\bimport\\s*["'])([^"']+)(["'])/g, (match, prefix, specifier, suffix) => {
+      if (!specifier.startsWith(".")) return match;
       return \`\${prefix}\${getModuleUrl(resolveModulePath(path, specifier))}\${suffix}\`;
     })
     .replace(/(\\bimport\\s*\\(\\s*["'])([^"']+)(["']\\s*\\))/g, (match, prefix, specifier, suffix) => {
+      if (!specifier.startsWith(".")) return match;
       return \`\${prefix}\${getModuleUrl(resolveModulePath(path, specifier))}\${suffix}\`;
     });
 
