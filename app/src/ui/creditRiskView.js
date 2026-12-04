@@ -3483,19 +3483,7 @@ function getCostOfRiskPanelContentContainer() {
 
 function renderCostOfRiskSelectionPane() {
   if (!elements.costOfRiskAuditPanelSelection) return;
-  const sourceButton = document.createElement("button");
-  sourceButton.type = "button";
-  sourceButton.className = "cost-of-risk-selection-source-button";
-  sourceButton.classList.toggle("is-active", activeCostOfRiskDataAuditPinned);
-  sourceButton.setAttribute("aria-pressed", String(activeCostOfRiskDataAuditPinned));
-  sourceButton.textContent = "Source";
-  sourceButton.addEventListener("click", () => {
-    clearCostOfRiskHelpTopic();
-    hideCostOfRiskAuditIntro();
-    requestCostOfRiskDataAudit();
-    if (getLatestState()) rerenderApp(getLatestState());
-  });
-  elements.costOfRiskAuditPanelSelection.replaceChildren(getCostOfRiskSelectedDataSummaryNode(), sourceButton);
+  elements.costOfRiskAuditPanelSelection.replaceChildren(getCostOfRiskSelectedDataSummaryNode());
 }
 
 function setCostOfRiskSelectedDataSummary(node) {

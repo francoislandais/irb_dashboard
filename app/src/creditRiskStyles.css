@@ -179,33 +179,6 @@
   position: relative;
 }
 
-.cost-of-risk-selection-source-button {
-  position: absolute;
-  right: 7px;
-  top: 7px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: #7a8580;
-  cursor: pointer;
-  font-size: 0.62rem;
-  font-weight: 500;
-  line-height: 1;
-  padding: 3px 5px;
-}
-
-.cost-of-risk-selection-source-button:hover,
-.cost-of-risk-selection-source-button:focus-visible,
-.cost-of-risk-selection-source-button.is-active {
-  background: #eaf2fa;
-  color: var(--primary-dark);
-  outline: 0;
-}
-
-.cost-of-risk-context-selected-pane > .cost-of-risk-selected-data-summary {
-  padding-right: 48px;
-}
-
 .cost-of-risk-context-detail-pane {
   min-height: 0;
   overflow-x: hidden;
@@ -1437,8 +1410,13 @@
 }
 
 .cost-of-risk-tab-panel.is-vertically-resizable > .cost-of-risk-split-section {
-  width: 100%;
+  width: min(100%, 900px);
   margin-left: 0;
+}
+
+.cost-of-risk-tab-panel.is-vertically-resizable > .cost-of-risk-split-section > .cost-of-risk-chart {
+  box-sizing: border-box;
+  width: 100%;
 }
 
 .cost-of-risk-tab-panel.is-vertically-resizable > .cost-of-risk-split-section:first-child {
@@ -1525,7 +1503,7 @@
 
 .cost-of-risk-tab-panel[data-cost-of-risk-panel="summary"].is-vertically-resizable > .cost-of-risk-split-section {
   margin-left: 0;
-  width: 100%;
+  width: min(100%, 900px);
 }
 
 .cost-of-risk-npl-flows-panel {
@@ -2408,7 +2386,7 @@
   font-size: 0.84rem;
   justify-self: start;
   table-layout: fixed;
-  width: 860px;
+  width: min(100%, 860px);
 }
 
 .cost-of-risk-stage-summary-col-label {

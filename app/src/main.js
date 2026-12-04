@@ -23,7 +23,7 @@ import {
   storeFileHandle
 } from "./data/localFileSource.js?v=20260704-local-source";
 import { createDataStore } from "./data/dataStore.js?v=20261204-credit-peer-toggles";
-import { renderAppState, wireUi } from "./ui/dataScreen.js?v=20261204-credit-peer-batch";
+import { renderAppState, wireUi } from "./ui/dataScreen.js?v=20261204-credit-source-button";
 import {
   buildStandaloneHtml,
   getStandaloneModuleDependencies,
