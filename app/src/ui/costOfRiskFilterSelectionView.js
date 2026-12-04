@@ -234,7 +234,7 @@ export function createFilterSelectionRow(label, isActive, onSelect, options = {}
     valueNode.textContent = initialValue;
     button.append(valueNode);
     if (barNode) previewRenderer.recordMagnitude(options.preview?.token, barNode, initialValue);
-    if (options.preview) {
+    if (options.preview && !options.previewBatch) {
       previewRenderer.scheduleValue(valueNode, options.preview, barNode, {
         preserveValue: snapshotValue !== null
       });

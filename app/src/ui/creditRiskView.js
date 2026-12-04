@@ -181,7 +181,7 @@ import {
 import { showContextMenu } from "./contextMenu.js?v=20260710-audit-trail";
 import { formatBasisPointsValue, formatContributionPercentValue, formatMetricValue, formatSignedMetricValue } from "../data/core/formatting.js?v=20260925-percent-scale";
 import { getLatestState } from "./appState.js";
-import { costOfRiskElements as elements } from "./costOfRiskElements.js?v=20261203-shared-panel-resize";
+import { costOfRiskElements as elements } from "./costOfRiskElements.js?v=20261204-intersection-resizer";
 import {
   COST_OF_RISK_FINE_COUNTERPARTY_UNSUPPORTED_TABS,
   COST_OF_RISK_STAGE_FILTER_UNSUPPORTED_TABS
@@ -189,11 +189,11 @@ import {
 import {
   createFilterSelectionRow as createCostOfRiskFilterSelectionRow,
   renderCostOfRiskFilterSelectionPanel
-} from "./costOfRiskFilterSelectionView.js?v=20260827-display-mode-descriptions";
+} from "./costOfRiskFilterSelectionView.js?v=20261204-credit-peer-batch";
 import {
   createCostOfRiskFilterPreviewCacheKey,
   createCostOfRiskFilterPreviewRenderer
-} from "./costOfRiskFilterPreviewRenderer.js?v=20260803-bar-fade";
+} from "./costOfRiskFilterPreviewRenderer.js?v=20261204-credit-peer-batch";
 import { createCostOfRiskPeerSelectionPanel } from "./costOfRiskPeerSelectionPanel.js?v=20260925-institution-id";
 import {
   CREDIT_RISK_DISABLED_TABS,
@@ -228,6 +228,7 @@ let rerenderApp = () => {};
 let setActiveModule = () => {};
 let updateSelectedJst = () => {};
 let updateSelectedUnit = () => {};
+let updateCreditRiskPeerJstCodes = () => {};
 let costOfRiskQuickFilterMenu = null;
 let costOfRiskFilterDropdown = null;
 let costOfRiskFilterDropdownAnchor = null;
@@ -295,6 +296,7 @@ let activeCostOfRiskNplFlowKey = "net";
 let costOfRiskDefinitionComparisonChart = null;
 let costOfRiskWaterfallChart = null;
 let costOfRiskPeerSelectionActions = null;
+let updateCostOfRiskPeerDisplayMode = null;
 let latestCostOfRiskFilterOptions = null;
 const SHARED_CONTEXT_WIDTH_EVENT = "agora:context-panel-width";
 const costOfRiskFilterPreviewRenderer = createCostOfRiskFilterPreviewRenderer({
@@ -587,7 +589,12 @@ export function wireCreditRiskUi(actions, rerender) {
   setActiveModule = actions.setActiveModule;
   updateSelectedJst = actions.updateSelectedJst;
   updateSelectedUnit = actions.updateSelectedUnit;
+  updateCreditRiskPeerJstCodes = actions.updateCreditRiskPeerJstCodes;
+  updateCostOfRiskPeerDisplayMode = actions.updatePeerDisplayMode;
   wireCostOfRiskContextResizer();
+  wireCostOfRiskHorizontalResizers();
+  wireCostOfRiskIntersectionResizer();
+  wireCostOfRiskPeerDisplayBadges();
   elements.costOfRiskAsset?.addEventListener("change", (event) => {
     pendingCostOfRiskUrlFilters.delete("asset");
     activeCostOfRiskFilters.asset = event.target.value;
@@ -851,7 +858,18 @@ function applyCostOfRiskContextWidth(width) {
   elements.costOfRiskDashboard?.style.setProperty("--credit-risk-context-width", `${effectiveWidth}px`);
   elements.costOfRiskContextResizer?.setAttribute("aria-valuenow", String(Math.round(effectiveWidth)));
   elements.costOfRiskContextResizer?.setAttribute("aria-valuemax", String(maximum));
+  scheduleCostOfRiskIntersectionPosition();
   return effectiveWidth;
+}
+
+function broadcastCostOfRiskContextWidth(complete = false) {
+  window.dispatchEvent(new CustomEvent(SHARED_CONTEXT_WIDTH_EVENT, {
+    detail: {
+      source: "credit-risk",
+      width: Number(elements.costOfRiskContextResizer?.getAttribute("aria-valuenow")),
+      complete
+    }
+  }));
 }
 
 function wireCostOfRiskContextResizer() {
@@ -867,11 +885,6 @@ function wireCostOfRiskContextResizer() {
   window.addEventListener(SHARED_CONTEXT_WIDTH_EVENT, (event) => {
     if (event.detail?.source === "explorer") applyCostOfRiskContextWidth(event.detail.width);
   });
-  const broadcast = (complete = false) => {
-    window.dispatchEvent(new CustomEvent(SHARED_CONTEXT_WIDTH_EVENT, {
-      detail: { source: "credit-risk", width: Number(handle.getAttribute("aria-valuenow")), complete }
-    }));
-  };
   handle.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
@@ -882,13 +895,13 @@ function wireCostOfRiskContextResizer() {
     if (!handle.hasPointerCapture(event.pointerId)) return;
     const left = elements.costOfRiskDashboard?.getBoundingClientRect().left || 0;
     applyCostOfRiskContextWidth(event.clientX - left);
-    broadcast();
+    broadcastCostOfRiskContextWidth();
   });
   const finish = (event) => {
     if (!handle.hasPointerCapture(event.pointerId)) return;
     handle.releasePointerCapture(event.pointerId);
     handle.classList.remove("is-dragging");
-    broadcast(true);
+    broadcastCostOfRiskContextWidth(true);
   };
   handle.addEventListener("pointerup", finish);
   handle.addEventListener("pointercancel", finish);
@@ -902,19 +915,193 @@ function wireCostOfRiskContextResizer() {
     else return;
     event.preventDefault();
     applyCostOfRiskContextWidth(next);
-    broadcast(true);
+    broadcastCostOfRiskContextWidth(true);
   });
   window.addEventListener("resize", () => {
     applyCostOfRiskContextWidth(Number(handle.getAttribute("aria-valuenow")));
+    scheduleCostOfRiskIntersectionPosition();
   });
 }
 
-export function renderCreditRisk(state) {
+let costOfRiskIntersectionFrame = 0;
+
+function scheduleCostOfRiskIntersectionPosition() {
+  if (costOfRiskIntersectionFrame) return;
+  costOfRiskIntersectionFrame = requestAnimationFrame(() => {
+    costOfRiskIntersectionFrame = 0;
+    const dashboard = elements.costOfRiskDashboard;
+    const intersection = elements.costOfRiskIntersectionResizer;
+    const horizontal = dashboard?.querySelector(".cost-of-risk-tab-panel.is-active > .cost-of-risk-horizontal-resizer");
+    if (!dashboard || !intersection || dashboard.hidden || !horizontal || horizontal.offsetParent === null) {
+      if (intersection) intersection.hidden = true;
+      return;
+    }
+    const dashboardRect = dashboard.getBoundingClientRect();
+    const horizontalRect = horizontal.getBoundingClientRect();
+    horizontal.setAttribute("aria-valuenow", String(Math.round(horizontal.previousElementSibling?.getBoundingClientRect().height || 0)));
+    horizontal.setAttribute("aria-valuemax", String(Math.max(120, horizontal.parentElement.clientHeight - 166)));
+    dashboard.style.setProperty("--credit-risk-intersection-y", `${horizontalRect.top + 2 - dashboardRect.top}px`);
+    intersection.hidden = false;
+  });
+}
+
+function applyCostOfRiskUpperHeight(panel, height) {
+  if (!panel) return;
+  const maximum = Math.max(120, panel.clientHeight - 166);
+  const bounded = Math.max(120, Math.min(Number(height) || 120, maximum));
+  const handle = panel.querySelector(":scope > .cost-of-risk-horizontal-resizer");
+  panel.style.setProperty("--cost-of-risk-upper-height", `${bounded}px`);
+  panel.classList.toggle("is-compact-upper", bounded < 220);
+  handle?.setAttribute("aria-valuenow", String(Math.round(bounded)));
+  handle?.setAttribute("aria-valuemax", String(Math.round(maximum)));
+  scheduleCostOfRiskChartReflow();
+  scheduleCostOfRiskIntersectionPosition();
+}
+
+function wireCostOfRiskIntersectionResizer() {
+  const handle = elements.costOfRiskIntersectionResizer;
+  if (!handle) return;
+  handle.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("is-dragging");
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    const dashboard = elements.costOfRiskDashboard;
+    const panel = dashboard?.querySelector(".cost-of-risk-tab-panel.is-active:has(> .cost-of-risk-horizontal-resizer)");
+    if (!dashboard || !panel) return;
+    applyCostOfRiskContextWidth(event.clientX - dashboard.getBoundingClientRect().left);
+    broadcastCostOfRiskContextWidth();
+    applyCostOfRiskUpperHeight(panel, event.clientY - panel.getBoundingClientRect().top);
+  });
+  const finish = (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    handle.releasePointerCapture(event.pointerId);
+    handle.classList.remove("is-dragging");
+    broadcastCostOfRiskContextWidth(true);
+  };
+  handle.addEventListener("pointerup", finish);
+  handle.addEventListener("pointercancel", finish);
+  handle.addEventListener("keydown", (event) => {
+    const dashboard = elements.costOfRiskDashboard;
+    const panel = dashboard?.querySelector(".cost-of-risk-tab-panel.is-active:has(> .cost-of-risk-horizontal-resizer)");
+    if (!panel) return;
+    const horizontal = panel.querySelector(":scope > .cost-of-risk-horizontal-resizer");
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const step = event.key === "ArrowLeft" ? -24 : 24;
+      applyCostOfRiskContextWidth(Number(elements.costOfRiskContextResizer?.getAttribute("aria-valuenow")) + step);
+      broadcastCostOfRiskContextWidth(true);
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const step = event.key === "ArrowUp" ? -24 : 24;
+      applyCostOfRiskUpperHeight(panel, Number(horizontal?.getAttribute("aria-valuenow")) + step);
+    }
+  });
+}
+
+function wireCostOfRiskHorizontalResizers() {
+  const panels = elements.costOfRiskDashboard?.querySelectorAll(".cost-of-risk-tab-panel") ?? [];
+  panels.forEach((panel) => {
+    const sections = [...panel.children].filter((child) => child.classList.contains("cost-of-risk-split-section"));
+    if (sections.length !== 2) return;
+    panel.classList.add("is-vertically-resizable");
+    const handle = document.createElement("div");
+    handle.className = "cost-of-risk-horizontal-resizer";
+    handle.tabIndex = 0;
+    handle.setAttribute("role", "separator");
+    handle.setAttribute("aria-label", "Resize Credit Risk upper and lower views");
+    handle.setAttribute("aria-orientation", "horizontal");
+    handle.setAttribute("aria-valuemin", "120");
+    panel.insertBefore(handle, sections[1]);
+
+    const upperHeight = () => Math.round(sections[0].getBoundingClientRect().height);
+    const update = (height) => applyCostOfRiskUpperHeight(panel, height);
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
+      handle.classList.add("is-dragging");
+    });
+    handle.addEventListener("pointermove", (event) => {
+      if (!handle.hasPointerCapture(event.pointerId)) return;
+      update(event.clientY - panel.getBoundingClientRect().top);
+    });
+    const finish = (event) => {
+      if (!handle.hasPointerCapture(event.pointerId)) return;
+      handle.releasePointerCapture(event.pointerId);
+      handle.classList.remove("is-dragging");
+      scheduleCostOfRiskChartReflow();
+    };
+    handle.addEventListener("pointerup", finish);
+    handle.addEventListener("pointercancel", finish);
+    handle.addEventListener("keydown", (event) => {
+      const current = Number(handle.getAttribute("aria-valuenow")) || upperHeight();
+      let next;
+      if (event.key === "ArrowUp") next = current - 24;
+      else if (event.key === "ArrowDown") next = current + 24;
+      else if (event.key === "Home") next = 120;
+      else if (event.key === "End") next = Math.max(120, panel.clientHeight - 166);
+      else return;
+      event.preventDefault();
+      update(next);
+    });
+    handle.setAttribute("aria-valuenow", String(upperHeight()));
+    handle.setAttribute("aria-valuemax", String(Math.max(120, panel.clientHeight - 166)));
+  });
+}
+
+function wireCostOfRiskPeerDisplayBadges() {
+  const panels = elements.costOfRiskDashboard?.querySelectorAll(".cost-of-risk-tab-panel") ?? [];
+  panels.forEach((panel) => {
+    const sections = [...panel.children].filter((child) => child.classList.contains("cost-of-risk-split-section"));
+    if (sections.length !== 2) return;
+    const chartSection = sections[1];
+    if (!chartSection.querySelector(".cost-of-risk-chart, .cost-of-risk-stage-transfer-flow-chart")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "cost-of-risk-peer-display-badge";
+    button.setAttribute("role", "switch");
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const currentMode = getLatestState()?.peerDisplayMode === "anonymised" ? "anonymised" : "explicit";
+      updateCostOfRiskPeerDisplayMode?.(currentMode === "explicit" ? "anonymised" : "explicit");
+    });
+    chartSection.append(button);
+  });
+}
+
+function syncCostOfRiskPeerDisplayBadges(state) {
+  const anonymised = state.peerDisplayMode === "anonymised";
+  elements.costOfRiskDashboard?.querySelectorAll(".cost-of-risk-peer-display-badge").forEach((button) => {
+    const panel = button.closest(".cost-of-risk-tab-panel");
+    button.hidden = panel?.dataset.costOfRiskPanel === "cost-of-risk"
+      && activeCostOfRiskDefinitionBenchmarkMode === "f02";
+    button.textContent = anonymised ? "Anonymized" : "Explicit peers";
+    button.setAttribute("aria-checked", String(anonymised));
+    button.setAttribute("aria-label", anonymised
+      ? "Anonymized peers. Switch to explicit peer curves"
+      : "Explicit peers. Switch to anonymized percentile distribution");
+    button.title = anonymised ? "Show individual peer curves" : "Show anonymized peer quantiles";
+  });
+}
+
+function withCreditRiskPeers(state) {
+  return state ? { ...state, peerJstCodes: state.creditRiskPeerJstCodes ?? state.peerJstCodes } : state;
+}
+
+export function renderCreditRisk(inputState) {
+  const state = withCreditRiskPeers(inputState);
   if (!elements.costOfRiskEmpty || !elements.costOfRiskDashboard) return;
   normalizeActiveCostOfRiskTab();
   didCostOfRiskAuditPanelTabJustChange = activeCostOfRiskTab !== lastRenderedCostOfRiskAuditPanelTab;
   lastRenderedCostOfRiskAuditPanelTab = activeCostOfRiskTab;
   renderCostOfRiskTabs();
+  scheduleCostOfRiskIntersectionPosition();
+  syncCostOfRiskPeerDisplayBadges(state);
   clearCostOfRiskEmptyPanels();
 
   const filterOptions = getCostOfRiskFilterOptions(state);
@@ -3636,7 +3823,7 @@ function renderCostOfRiskJstSelectionPanel() {
   const existingPanel = getCostOfRiskPanelContentContainer()
     ?.querySelector?.("[data-cost-of-risk-jst-panel-key]");
   if (existingPanel?.dataset.costOfRiskJstPanelKey === panelKey) {
-    updateCostOfRiskJstPanelSelection(existingPanel, state?.selectedJst);
+    updateCostOfRiskJstPanelSelection(existingPanel, state);
     return;
   }
 
@@ -3648,20 +3835,42 @@ function renderCostOfRiskJstSelectionPanel() {
     title: "Institution"
   });
   intro.dataset.costOfRiskJstPanelKey = panelKey;
+  const batchPreviews = [];
 
   if (jstCodes.length > 0) {
     const table = document.createElement("table");
-    table.className = "cost-of-risk-filter-selection-table cost-of-risk-reference-date-table";
+    table.className = "cost-of-risk-filter-selection-table cost-of-risk-reference-date-table cost-of-risk-jst-selection-table";
     const tbody = document.createElement("tbody");
     jstCodes.forEach((jstCode) => {
       const identity = getInstitutionDisplayInfo(state.institutionDictionary, jstCode);
+      const preview = { kind: "jst", token: previewToken, value: jstCode };
       const row = createCostOfRiskFilterSelectionRow(identity?.institutionName || jstCode, jstCode === state.selectedJst, () => {
-        updateCostOfRiskJstPanelSelection(intro, jstCode);
+        updateCostOfRiskJstPanelSelection(intro, { ...state, selectedJst: jstCode });
         updateSelectedJst(jstCode);
       }, {
-        preview: { kind: "jst", token: previewToken, value: jstCode }
+        preview,
+        previewBatch: true
       }, costOfRiskFilterPreviewRenderer);
+      batchPreviews.push({ node: row.querySelector(".cost-of-risk-filter-selection-option-value"), preview });
       row.dataset.costOfRiskJstCode = jstCode;
+      const peerCell = document.createElement("td");
+      peerCell.className = "cost-of-risk-jst-peer-cell";
+      const peerToggle = document.createElement("input");
+      peerToggle.type = "checkbox";
+      peerToggle.className = "cost-of-risk-jst-peer-toggle";
+      peerToggle.setAttribute("aria-label", `Include ${identity?.institutionName || jstCode} in Credit Risk benchmarks`);
+      peerToggle.title = "Include in Credit Risk benchmarks";
+      peerToggle.checked = jstCode === state.selectedJst || (state.creditRiskPeerJstCodes ?? state.jstOptions).includes(jstCode);
+      peerToggle.disabled = jstCode === state.selectedJst;
+      peerToggle.addEventListener("change", () => {
+        const latest = getLatestState();
+        const peers = new Set(latest?.creditRiskPeerJstCodes ?? latest?.jstOptions ?? []);
+        if (peerToggle.checked) peers.add(jstCode);
+        else peers.delete(jstCode);
+        updateCreditRiskPeerJstCodes([...peers]);
+      });
+      peerCell.append(peerToggle);
+      row.append(peerCell);
       tbody.append(row);
     });
     table.append(tbody);
@@ -3669,6 +3878,7 @@ function renderCostOfRiskJstSelectionPanel() {
   }
 
   replaceCostOfRiskAuditPanelContent(intro);
+  if (batchPreviews.length > 0) costOfRiskFilterPreviewRenderer.scheduleBatchValues(batchPreviews, previewToken);
   costOfRiskFilterPreviewRenderer.clearSnapshot();
 }
 
@@ -3706,11 +3916,18 @@ function createCostOfRiskJstSelectionPanelKey(state, jstCodes) {
   );
 }
 
-function updateCostOfRiskJstPanelSelection(panel, selectedJst) {
+function updateCostOfRiskJstPanelSelection(panel, state) {
+  const selectedJst = state?.selectedJst;
+  const peers = new Set(state?.creditRiskPeerJstCodes ?? state?.jstOptions ?? []);
   panel?.querySelectorAll?.("[data-cost-of-risk-jst-code]").forEach((row) => {
     const isActive = row.dataset.costOfRiskJstCode === selectedJst;
     row.classList.toggle("is-active", isActive);
     row.querySelector("[role='option']")?.setAttribute("aria-selected", String(isActive));
+    const peerToggle = row.querySelector(".cost-of-risk-jst-peer-toggle");
+    if (peerToggle) {
+      peerToggle.checked = isActive || peers.has(row.dataset.costOfRiskJstCode);
+      peerToggle.disabled = isActive;
+    }
   });
 }
 
@@ -3817,19 +4034,19 @@ function updateCostOfRiskStablePanelSelection(panel, selectedValue) {
 }
 
 function renderCostOfRiskPeerSelectionPanel() {
-  const state = costOfRiskPeerSelectionActions?.getState?.() ?? getLatestState();
+  const state = withCreditRiskPeers(costOfRiskPeerSelectionActions?.getState?.() ?? getLatestState());
   replaceCostOfRiskAuditPanelContent(createCostOfRiskPeerSelectionPanel(state, {
     updatePeerDisplayMode: (peerDisplayMode) => {
       costOfRiskPeerSelectionActions?.updatePeerDisplayMode?.(peerDisplayMode);
     },
     updatePeerJstCodes: (peerJstCodes) => {
-      costOfRiskPeerSelectionActions?.updatePeerJstCodes?.(peerJstCodes);
+      updateCreditRiskPeerJstCodes(peerJstCodes);
     }
   }));
 }
 
 function getCostOfRiskFilterSelectionPreviewValue(kind, value) {
-  const state = getLatestState();
+  const state = withCreditRiskPeers(getLatestState());
   if (!state) return "";
   // For a "referenceDate" preview, the queried date (value) fully determines
   // the result on its own — the currently active reference date elsewhere
@@ -4626,12 +4843,7 @@ function renderCostOfRiskWaterfallChart(waterfall, jstCode, displayMode = "ratio
       lineWidth: 0,
       max: waterfallData.max,
       min: waterfallData.min,
-      plotLines: [{
-        color: "#aeb8b2",
-        dashStyle: "ShortDash",
-        value: 0,
-        width: 1
-      }],
+      plotLines: [],
       tickWidth: 0,
       title: { text: null }
     }

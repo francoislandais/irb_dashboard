@@ -38,6 +38,7 @@ const initialState = {
   explorerKriFormulasError: "",
   peerDisplayMode: "explicit",
   peerJstCodes: [],
+  creditRiskPeerJstCodes: [],
   rememberedFileReady: false,
   rows: [],
   selectedJst: "",
@@ -99,6 +100,9 @@ export function createDataStore() {
       const peerJstCodes = state.activeDatasetId === nextDatasetId
         ? normalizePeerJstCodes(state.peerJstCodes, availableInstitutions)
         : [...availableInstitutions];
+      const creditRiskPeerJstCodes = state.activeDatasetId === nextDatasetId
+        ? normalizePeerJstCodes(state.creditRiskPeerJstCodes, availableInstitutions)
+        : [...availableInstitutions];
       const availableModules = getAvailableModules(dataIndexes);
       nextDataset.availableModules = availableModules;
 
@@ -119,6 +123,7 @@ export function createDataStore() {
         jstOptions: availableInstitutions,
         loadedAt,
         peerJstCodes,
+        creditRiskPeerJstCodes,
         rememberedFileReady: false,
         rows,
         selectedInstitutionId,
@@ -165,6 +170,9 @@ export function createDataStore() {
         ? (state.selectedInstitutionId ?? state.selectedJst)
         : institutionOptions[0] ?? "";
       const peerJstCodes = normalizePeerJstCodes(state.peerJstCodes, institutionOptions);
+      const creditRiskPeerJstCodes = state.activeDatasetId === activeDatasetId
+        ? normalizePeerJstCodes(state.creditRiskPeerJstCodes, institutionOptions)
+        : [...institutionOptions];
       const availableModules = dataset.availableModules ?? getAvailableModules(dataset.dataIndexes);
 
       state = {
@@ -183,6 +191,7 @@ export function createDataStore() {
         jstOptions: institutionOptions,
         loadedAt: dataset.loadedAt,
         peerJstCodes,
+        creditRiskPeerJstCodes,
         rememberedFileReady: false,
         rows: dataset.rows,
         selectedInstitutionId,
@@ -213,6 +222,7 @@ export function createDataStore() {
         jstOptions: nextDataset?.institutionOptions ?? nextDataset?.jstOptions ?? [],
         loadedAt: nextDataset?.loadedAt ?? null,
         peerJstCodes: nextDataset ? normalizePeerJstCodes(state.peerJstCodes, nextDataset.jstOptions) : [],
+        creditRiskPeerJstCodes: nextDataset ? [...(nextDataset.jstOptions ?? [])] : [],
         rememberedFileReady: false,
         rows: nextDataset?.rows ?? [],
         selectedInstitutionId: (nextDataset?.institutionOptions ?? nextDataset?.jstOptions ?? [])[0] ?? "",
@@ -397,6 +407,14 @@ export function createDataStore() {
       state = {
         ...state,
         peerJstCodes: normalizePeerJstCodes(peerJstCodes, state.jstOptions)
+      };
+      emit();
+    },
+
+    setCreditRiskPeerJstCodes(peerJstCodes) {
+      state = {
+        ...state,
+        creditRiskPeerJstCodes: normalizePeerJstCodes(peerJstCodes, state.jstOptions)
       };
       emit();
     },

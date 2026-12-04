@@ -12,6 +12,7 @@ export const costOfRiskElements = {
   costOfRiskF2VsF12CoreDefinition: document.querySelector("#cost-of-risk-f2-f12-core-definition"),
   costOfRiskContext: document.querySelector("#cost-of-risk-context"),
   costOfRiskContextResizer: document.querySelector("#cost-of-risk-context-resizer"),
+  costOfRiskIntersectionResizer: document.querySelector("#cost-of-risk-intersection-resizer"),
   costOfRiskChart: document.querySelector("#cost-of-risk-chart"),
   costOfRiskChartTitle: document.querySelector("#cost-of-risk-chart-title"),
   costOfRiskDashboard: document.querySelector("#cost-of-risk-dashboard"),

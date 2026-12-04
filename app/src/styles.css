@@ -1696,7 +1696,7 @@ button:focus-visible {
   max-height: 100%;
   overflow-y: hidden;
   overflow-x: hidden;
-  padding: 0;
+  padding: 0 16px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -1766,8 +1766,8 @@ button:focus-visible {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding-left: 8px;
-  padding-right: 8px;
+  padding-left: 0;
+  padding-right: 0;
   scrollbar-gutter: auto;
   scrollbar-width: thin;
   scrollbar-color: rgb(72 86 78 / 0.48) transparent;
@@ -6004,9 +6004,13 @@ th[aria-sort="descending"] .explorer-date-sort-button {
 .explorer-context-resizer::before {
   content: "";
   position: absolute;
-  inset: 25px auto 0 2px;
+  inset: 0 auto -100vh 5px;
   width: 1px;
   background: #d8e0e3;
+}
+
+html[data-standalone="true"] .explorer-context-resizer::before {
+  top: 25px;
 }
 .explorer-context-resizer:hover::before,
 .explorer-context-resizer.is-dragging::before,

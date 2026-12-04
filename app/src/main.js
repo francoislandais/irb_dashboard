@@ -22,8 +22,8 @@ import {
   storeDatasetFileHandle,
   storeFileHandle
 } from "./data/localFileSource.js?v=20260704-local-source";
-import { createDataStore } from "./data/dataStore.js?v=20261020-capital-impact";
-import { renderAppState, wireUi } from "./ui/dataScreen.js?v=20261203-shared-panel-resize";
+import { createDataStore } from "./data/dataStore.js?v=20261204-credit-peer-toggles";
+import { renderAppState, wireUi } from "./ui/dataScreen.js?v=20261204-credit-peer-batch";
 import {
   buildStandaloneHtml,
   getStandaloneModuleDependencies,
@@ -176,6 +176,10 @@ const actions = {
   updatePeerJstCodes(peerJstCodes) {
     store.setPeerJstCodes(peerJstCodes);
     updateUrlPeerExclusionsParam(store.getState());
+  },
+
+  updateCreditRiskPeerJstCodes(peerJstCodes) {
+    store.setCreditRiskPeerJstCodes(peerJstCodes);
   },
 
   updatePeerDisplayMode(peerDisplayMode) {

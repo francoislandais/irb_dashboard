@@ -6,22 +6,23 @@
 
 .cost-of-risk-panel {
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 14px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
   height: 100%;
   min-height: 0;
-  padding: 18px;
+  padding: 11px 18px 18px;
 }
 
 .cost-of-risk-dashboard {
   display: grid;
+  position: relative;
   --credit-risk-context-width: 300px;
   grid-template-columns: var(--credit-risk-context-width) 6px minmax(0, 1fr);
   gap: 0;
   height: 100%;
   justify-content: start;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
   width: 100%;
 }
 
@@ -166,8 +167,8 @@
 .cost-of-risk-context-selected-pane,
 .cost-of-risk-context-detail-pane {
   background: #ffffff;
-  border: 1px solid #dfe6e1;
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
   min-width: 0;
 }
 
@@ -406,6 +407,31 @@
   padding: 0;
 }
 
+.cost-of-risk-jst-selection-table .cost-of-risk-jst-peer-cell {
+  width: 25px;
+  text-align: center;
+}
+
+.cost-of-risk-jst-peer-toggle {
+  accent-color: var(--primary-dark);
+  cursor: pointer;
+  height: 13px;
+  margin: 0 4px 0 0;
+  opacity: 0.7;
+  vertical-align: middle;
+  width: 13px;
+}
+
+.cost-of-risk-jst-peer-toggle:hover,
+.cost-of-risk-jst-peer-toggle:focus-visible {
+  opacity: 1;
+}
+
+.cost-of-risk-jst-peer-toggle:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .cost-of-risk-filter-selection-option {
   background: transparent;
   border: 0;
@@ -462,6 +488,16 @@
   font-weight: 600;
   justify-self: end;
   white-space: nowrap;
+}
+
+.cost-of-risk-jst-selection-table .cost-of-risk-filter-selection-option-value {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.cost-of-risk-jst-selection-table .cost-of-risk-filter-selection-row.is-active .cost-of-risk-filter-selection-option-value {
+  color: var(--primary-dark);
+  font-weight: 700;
 }
 
 .cost-of-risk-filter-selection-option-reason {
@@ -766,7 +802,7 @@
   flex-wrap: wrap;
   gap: 0;
   min-height: 28px;
-  padding: 2px 0;
+  padding: 2px 0 2px 18px;
 }
 
 .cost-of-risk-active-filters.is-empty {
@@ -879,6 +915,15 @@
 .cost-of-risk-filter-chip--date {
   color: var(--primary-dark);
   font-weight: 400;
+}
+
+.cost-of-risk-filter-chip--jst .cost-of-risk-filter-chip-toggle {
+  background: #edf5fa;
+  padding: 3px 7px;
+}
+
+.cost-of-risk-filter-chip--jst .cost-of-risk-filter-chip-value {
+  font-weight: 650;
 }
 
 .cost-of-risk-filter-chip-close {
@@ -1385,8 +1430,61 @@
   overflow: hidden;
 }
 
+.cost-of-risk-tab-panel.is-vertically-resizable:not(.is-empty) {
+  --cost-of-risk-upper-height: min(320px, calc(43% - 3px));
+  grid-template-rows: minmax(120px, var(--cost-of-risk-upper-height)) 6px minmax(160px, 1fr);
+  gap: 0;
+}
+
+.cost-of-risk-tab-panel.is-vertically-resizable > .cost-of-risk-split-section {
+  width: 100%;
+  margin-left: 0;
+}
+
+.cost-of-risk-tab-panel.is-vertically-resizable > .cost-of-risk-split-section:first-child {
+  overflow: auto;
+}
+
+.cost-of-risk-horizontal-resizer {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 6px;
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.cost-of-risk-horizontal-resizer::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: #d8e0e3;
+}
+
+.cost-of-risk-horizontal-resizer:hover::before,
+.cost-of-risk-horizontal-resizer.is-dragging::before,
+.cost-of-risk-horizontal-resizer:focus-visible::before {
+  background: #82a9be;
+}
+
+.cost-of-risk-horizontal-resizer:focus-visible {
+  outline: none;
+}
+
+.cost-of-risk-tab-panel[data-cost-of-risk-panel="stage-transfers"]:has(#cost-of-risk-stage-transfer-flow-chart-wrap[hidden]) > .cost-of-risk-horizontal-resizer {
+  display: none;
+}
+
+.cost-of-risk-tab-panel[data-cost-of-risk-panel="stage-transfers"]:has(#cost-of-risk-stage-transfer-flow-chart-wrap[hidden]) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .cost-of-risk-split-section {
   display: grid;
+  position: relative;
   grid-template-rows: minmax(0, 1fr);
   justify-self: left;
   min-height: 0;
@@ -1394,9 +1492,40 @@
   width: min(100%, 900px);
 }
 
+.cost-of-risk-peer-display-badge {
+  position: absolute;
+  z-index: 5;
+  top: 10px;
+  right: 12px;
+  border: 1px solid #cfe0f0;
+  border-radius: 999px;
+  background: #edf5fa;
+  color: var(--primary-dark);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 5px 8px;
+}
+
+.cost-of-risk-peer-display-badge[hidden],
+.cost-of-risk-tab-panel.is-empty .cost-of-risk-peer-display-badge {
+  display: none;
+}
+
+.cost-of-risk-peer-display-badge:hover,
+.cost-of-risk-peer-display-badge:focus-visible {
+  background: #d9ecf7;
+}
+
 .cost-of-risk-tab-panel[data-cost-of-risk-panel="summary"] > .cost-of-risk-split-section {
   margin-left: 2px;
   width: min(calc(100% - 2px), 898px);
+}
+
+.cost-of-risk-tab-panel[data-cost-of-risk-panel="summary"].is-vertically-resizable > .cost-of-risk-split-section {
+  margin-left: 0;
+  width: 100%;
 }
 
 .cost-of-risk-npl-flows-panel {
@@ -2192,8 +2321,8 @@
 .cost-of-risk-waterfall,
 .cost-of-risk-treemap,
 .cost-of-risk-details {
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
   background: #ffffff;
 }
 
@@ -2220,8 +2349,8 @@
 
 .cost-of-risk-stage-summary-table {
   align-content: start;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
   background: #ffffff;
   display: grid;
   height: 100%;
@@ -2633,12 +2762,14 @@
 
 .cost-of-risk-summary-scope-grid {
   align-content: start;
+  box-sizing: border-box;
   display: grid;
   row-gap: 8px;
-  grid-template-columns: minmax(720px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   justify-content: start;
   justify-self: start;
   max-width: 100%;
+  padding-left: 18px;
   width: 100%;
 }
 
@@ -2654,6 +2785,7 @@
 }
 
 .cost-of-risk-summary-scope-panel--status {
+  container-type: inline-size;
   padding-left: 0;
   padding-right: 0;
 }
@@ -2723,8 +2855,44 @@
 .cost-of-risk-summary-status-scope-table .cost-of-risk-summary-scope-row {
   align-items: center;
   display: grid;
-  grid-template-columns: minmax(180px, 1.05fr) repeat(3, minmax(118px, 0.92fr) minmax(78px, 0.52fr));
+  grid-template-columns: minmax(70px, 1.05fr) repeat(3, minmax(0, 0.92fr) minmax(0, 0.52fr));
   min-width: 0;
+}
+
+@container (max-width: 640px) {
+  .cost-of-risk-summary-status-scope-table {
+    font-size: 0.72rem;
+  }
+
+  .cost-of-risk-summary-status-scope-table .cost-of-risk-summary-scope-header,
+  .cost-of-risk-summary-status-scope-table .cost-of-risk-summary-scope-label,
+  .cost-of-risk-summary-status-scope-table .cost-of-risk-summary-scope-cell {
+    padding-inline: 3px;
+  }
+
+  .cost-of-risk-summary-status-scope-table .cost-of-risk-summary-scope-header--metric-group {
+    margin-inline: 2px;
+    padding-inline: 3px;
+  }
+
+  .cost-of-risk-summary-status-scope-table .cost-of-risk-summary-scope-value {
+    gap: 2px;
+    padding-inline: 3px;
+  }
+}
+
+.cost-of-risk-tab-panel.is-compact-upper .cost-of-risk-summary-scope-panel {
+  padding-block: 3px 4px;
+}
+
+.cost-of-risk-tab-panel.is-compact-upper .cost-of-risk-summary-scope-row {
+  min-height: 20px;
+}
+
+.cost-of-risk-tab-panel.is-compact-upper .cost-of-risk-summary-scope-header--metric-group {
+  min-height: 25px;
+  margin-bottom: 2px;
+  padding-block: 3px;
 }
 
 .cost-of-risk-summary-scope-row {
@@ -3611,9 +3779,13 @@
 .cost-of-risk-context-resizer::before {
   content: "";
   position: absolute;
-  inset: 25px auto 0 2px;
+  inset: 0 auto -100vh 5px;
   width: 1px;
   background: #d8e0e3;
+}
+
+html[data-standalone="true"] .cost-of-risk-context-resizer::before {
+  top: -13px;
 }
 
 .cost-of-risk-context-resizer:hover::before,
@@ -3625,6 +3797,34 @@
 .cost-of-risk-context-resizer:focus-visible {
   outline: 2px solid #82a9be;
   outline-offset: -2px;
+}
+
+.cost-of-risk-intersection-resizer {
+  position: absolute;
+  z-index: 20;
+  top: var(--credit-risk-intersection-y, 50%);
+  left: calc(var(--credit-risk-context-width) - 4px);
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid #9db5c2;
+  border-radius: 50%;
+  background: #f7fbfd;
+  box-shadow: 0 1px 3px rgba(27, 63, 81, 0.18);
+  cursor: move;
+  touch-action: none;
+}
+
+.cost-of-risk-intersection-resizer[hidden] {
+  display: none;
+}
+
+.cost-of-risk-intersection-resizer:hover,
+.cost-of-risk-intersection-resizer.is-dragging,
+.cost-of-risk-intersection-resizer:focus-visible {
+  background: #dceaf7;
+  border-color: #5d94b4;
 }
 
 @media (max-width: 860px) {
@@ -3643,6 +3843,10 @@
   }
 
   .cost-of-risk-context-resizer {
+    display: none;
+  }
+
+  .cost-of-risk-intersection-resizer {
     display: none;
   }
 
@@ -3676,4 +3880,14 @@ html[data-standalone="true"] .cost-of-risk-main > .cost-of-risk-active-filters {
 
 html[data-standalone="true"] .cost-of-risk-scroll {
   grid-row: 2;
+}
+
+/* Keep the analytical surfaces flat; the two adjustable rules provide the
+   only outer separation between the Credit Risk work areas. */
+.cost-of-risk-dashboard .cost-of-risk-npl-flows-panel,
+.cost-of-risk-dashboard .cost-of-risk-core-definition,
+.cost-of-risk-dashboard .cost-of-risk-audit-table-wrap,
+.cost-of-risk-dashboard .cost-of-risk-stage-reconciliation-metric {
+  border: 0;
+  border-radius: 0;
 }

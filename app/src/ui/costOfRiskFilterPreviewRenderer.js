@@ -68,6 +68,34 @@ export function createCostOfRiskFilterPreviewRenderer({
     scheduleQueue();
   }
 
+  function scheduleBatchValues(entries, token) {
+    const pending = entries.map(({ node, preview }) => ({ node, preview, value: "" }));
+    pending.forEach(({ node }) => node.setAttribute("aria-busy", "true"));
+    let index = 0;
+    const calculateChunk = () => {
+      if (token !== renderToken) return;
+      const start = performance.now();
+      do {
+        const item = pending[index];
+        item.value = getPreviewValue?.(item.preview.kind, item.preview.value) ?? "";
+        index += 1;
+      } while (index < pending.length && performance.now() - start < 8);
+      if (index < pending.length) {
+        window.setTimeout(calculateChunk, 0);
+        return;
+      }
+      window.requestAnimationFrame(() => {
+        if (token !== renderToken) return;
+        pending.forEach(({ node, value }) => {
+          if (!node.isConnected) return;
+          node.textContent = value;
+          node.removeAttribute("aria-busy");
+        });
+      });
+    };
+    if (pending.length > 0) window.setTimeout(calculateChunk, 0);
+  }
+
   // Lightweight "data bar" behind each previewed value, sized relative to the
   // largest magnitude among the rows sharing the same token. Values may still
   // be computed asynchronously, but bar widths are applied in one batch so the
@@ -141,6 +169,7 @@ export function createCostOfRiskFilterPreviewRenderer({
     markValueNode,
     recordMagnitude,
     resetQueue,
+    scheduleBatchValues,
     scheduleValue
   };
 }
