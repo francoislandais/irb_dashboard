@@ -8315,22 +8315,25 @@ function focusSelectedExplorerRow(scrollIntoView = true) {
 
   row.focus({ preventScroll: true });
   if (!scrollIntoView) return true;
-  // Scrolling the row itself only ever proves vertical visibility - its own
-  // bounding box spans every column, including the sticky ones that are
-  // always in view, so the browser never bothers scrolling horizontally to
-  // reveal whichever date column actually holds the selected cell (e.g.
-  // reached this way from a template reference in the KRI formula panel -
-  // see openExplorerKriFormulaCellRef). Scroll that cell specifically
-  // instead, so both directions are handled together.
+  // Keep the scroll inside the table. Native scrollIntoView also scrolls
+  // overflow:hidden ancestors (including the whole Explorer panel), which
+  // can move the filters and axis buttons underneath the application header.
   const selectedCell = row.querySelector("td.is-selected-cell");
-  // block: "nearest" trusts the browser's plain scroll-container geometry,
-  // which doesn't know the sticky thead visually covers whatever's still
-  // within that geometry - a row sitting just below the top of the
-  // scrollable area reads as "already visible" and gets zero vertical
-  // scroll even though the sticky header is actually drawn right over it.
-  // "center" forces a real scroll past the header every time, regardless
-  // of where the row happens to sit.
-  (selectedCell ?? row).scrollIntoView({ block: "center", inline: "nearest" });
+  const wrap = elements.explorerTableWrap;
+  if (!wrap) return true;
+  const target = selectedCell ?? row;
+  const wrapRect = wrap.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const centeredTop = wrap.scrollTop + targetRect.top - wrapRect.top
+    - (wrapRect.height - targetRect.height) / 2;
+  wrap.scrollTop = Math.max(0, centeredTop);
+  if (selectedCell) {
+    if (targetRect.right > wrapRect.right) {
+      wrap.scrollLeft += targetRect.right - wrapRect.right;
+    } else if (targetRect.left < wrapRect.left) {
+      wrap.scrollLeft += targetRect.left - wrapRect.left;
+    }
+  }
   return true;
 }
 
