@@ -3375,29 +3375,62 @@ function escapeExplorerClipboardHtml(value) {
   })[character]);
 }
 
+function getExplorerClipboardCell(cell) {
+  if (!cell) return { type: "text", value: "" };
+  if (cell.hasAttribute("data-explorer-cell-value")) {
+    // Reuse the XLSX export's unit and percentage conversions. The displayed
+    // text contains locale grouping spaces and is not a reliable Excel number.
+    const numeric = buildExplorerExcelCell(cell, 2, cell.closest("tr"), getLatestState());
+    if (numeric.type === "number") {
+      // Unit conversion uses binary floating point. Limit clipboard output to
+      // reliably represented digits so it does not invent decimal tails.
+      return { ...numeric, value: Number(numeric.value.toPrecision(15)) };
+    }
+  }
+  return { type: "text", value: cell.textContent?.trim() || "" };
+}
+
+function getExplorerClipboardPlainValue(cell) {
+  if (cell.type !== "number") return String(cell.value ?? "");
+  return String(cell.value);
+}
+
+function getExplorerClipboardHtmlCell(cell, heading = false) {
+  const tag = heading ? "th" : "td";
+  const numeric = !heading && cell.type === "number";
+  const numberFormat = cell.numberFormat === "percent" ? "0.00%"
+    : cell.numberFormat === "unit2" ? "0.00" : "General";
+  const style = `border:1px solid #dce5e7;padding:4px 8px;${heading ? "background:#edf4f8;font-weight:600;" : ""}${numeric ? `mso-number-format:${numberFormat};` : ""}`;
+  const numberAttribute = numeric ? ` x:num="${escapeExplorerClipboardHtml(cell.value)}"` : "";
+  return `<${tag}${numberAttribute} style="${style}">${escapeExplorerClipboardHtml(numeric ? String(cell.value) : cell.value)}</${tag}>`;
+}
+
 function buildExplorerSelectionClipboard(cells, withHeaders) {
   if (cells.length === 1 && !withHeaders) {
-    const value = cells[0].textContent?.trim() || "";
-    return { plain: value, html: null };
+    const cell = getExplorerClipboardCell(cells[0]);
+    return {
+      plain: getExplorerClipboardPlainValue(cell),
+      html: `<table xmlns:x="urn:schemas-microsoft-com:office:excel"><tr>${getExplorerClipboardHtmlCell(cell)}</tr></table>`
+    };
   }
   const rows = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellRow)))];
   const columns = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellColumn)))];
   const byPosition = new Map(cells.map((cell) => [`${cell.dataset.explorerCellRow}:${cell.dataset.explorerCellColumn}`, cell]));
   const matrix = [];
-  if (withHeaders) matrix.push(["", ...columns.map(explorerCopyColumnLabel)]);
+  const asText = (value) => ({ type: "text", value });
+  if (withHeaders) matrix.push([asText(""), ...columns.map((column) => asText(explorerCopyColumnLabel(column)))]);
   rows.forEach((rowIndex) => {
     const first = columns.map((columnIndex) => byPosition.get(`${rowIndex}:${columnIndex}`)).find(Boolean);
     matrix.push([
-      ...(withHeaders ? [first ? explorerCopyRowLabel(first) : ""] : []),
-      ...columns.map((columnIndex) => byPosition.get(`${rowIndex}:${columnIndex}`)?.textContent?.trim() || "")
+      ...(withHeaders ? [asText(first ? explorerCopyRowLabel(first) : "")] : []),
+      ...columns.map((columnIndex) => getExplorerClipboardCell(byPosition.get(`${rowIndex}:${columnIndex}`)))
     ]);
   });
   return {
-    plain: matrix.map((row) => row.map((value) => String(value).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n"),
-    html: `<table style="border-collapse:collapse">${matrix.map((row, rowIndex) => `<tr>${row.map((value, columnIndex) => {
+    plain: matrix.map((row) => row.map((cell) => getExplorerClipboardPlainValue(cell).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n"),
+    html: `<table xmlns:x="urn:schemas-microsoft-com:office:excel" style="border-collapse:collapse">${matrix.map((row, rowIndex) => `<tr>${row.map((cell, columnIndex) => {
       const heading = withHeaders && (rowIndex === 0 || columnIndex === 0);
-      const tag = heading ? "th" : "td";
-      return `<${tag} style="border:1px solid #dce5e7;padding:4px 8px;${heading ? "background:#edf4f8;font-weight:600;" : ""}">${escapeExplorerClipboardHtml(value)}</${tag}>`;
+      return getExplorerClipboardHtmlCell(cell, heading);
     }).join("")}</tr>`).join("")}</table>`
   };
 }
@@ -3451,12 +3484,27 @@ function copyExplorerEntireView() {
       target.removeAttribute("class");
       target.removeAttribute("data-explorer-cell-value");
       target.style.cssText = `background-color:${style.backgroundColor};color:${style.color};font-weight:${style.fontWeight};text-align:${style.textAlign};border:1px solid #dce5e7;padding:4px 8px;`;
-      target.querySelectorAll("button, svg, input").forEach((control) => control.remove());
+      const copied = getExplorerClipboardCell(cell);
+      if (copied.type === "number") {
+        target.textContent = String(copied.value);
+        target.setAttribute("x:num", String(copied.value));
+        const numberFormat = copied.numberFormat === "percent" ? "0.00%"
+          : copied.numberFormat === "unit2" ? "0.00" : "General";
+        target.setAttribute("style", `${target.getAttribute("style")}mso-number-format:${numberFormat};`);
+      } else {
+        target.querySelectorAll("button, svg, input").forEach((control) => control.remove());
+      }
     });
   });
   clone.querySelectorAll("[hidden]").forEach((element) => element.remove());
   clone.style.cssText = "border-collapse:collapse;font-family:Arial,sans-serif;";
-  const rows = [...clone.rows].map((row) => [...row.cells].map((cell) => cell.textContent.trim().replace(/[\t\r\n]+/g, " ")).join("\t"));
+  clone.setAttribute("xmlns:x", "urn:schemas-microsoft-com:office:excel");
+  const rows = [...clone.rows].map((row) => [...row.cells].map((cell) => {
+    const value = cell.hasAttribute("x:num")
+      ? getExplorerClipboardPlainValue({ type: "number", value: Number(cell.getAttribute("x:num")) })
+      : cell.textContent.trim();
+    return value.replace(/[\t\r\n]+/g, " ");
+  }).join("\t"));
   return writeExplorerClipboard({ plain: rows.join("\n"), html: clone.outerHTML });
 }
 
