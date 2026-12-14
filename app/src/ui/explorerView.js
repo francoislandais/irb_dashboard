@@ -3405,12 +3405,19 @@ function getExplorerClipboardHtmlCell(cell, heading = false) {
   return `<${tag}${numberAttribute} style="${style}">${escapeExplorerClipboardHtml(numeric ? String(cell.value) : cell.value)}</${tag}>`;
 }
 
+function wrapExplorerClipboardHtml(table) {
+  // Excel can read x:num as a typed numeric value independently of the
+  // recipient's decimal separator. The separator rules describe the dot used
+  // in the HTML text when a paste target does not honor x:num.
+  return `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>table{mso-displayed-decimal-separator:"\\.";mso-displayed-thousand-separator:"\\,";}</style></head><body><!--StartFragment-->${table}<!--EndFragment--></body></html>`;
+}
+
 function buildExplorerSelectionClipboard(cells, withHeaders) {
   if (cells.length === 1 && !withHeaders) {
     const cell = getExplorerClipboardCell(cells[0]);
     return {
       plain: getExplorerClipboardPlainValue(cell),
-      html: `<table xmlns:x="urn:schemas-microsoft-com:office:excel"><tr>${getExplorerClipboardHtmlCell(cell)}</tr></table>`
+      html: wrapExplorerClipboardHtml(`<table><tr>${getExplorerClipboardHtmlCell(cell)}</tr></table>`)
     };
   }
   const rows = [...new Set(cells.map((cell) => Number(cell.dataset.explorerCellRow)))];
@@ -3428,10 +3435,10 @@ function buildExplorerSelectionClipboard(cells, withHeaders) {
   });
   return {
     plain: matrix.map((row) => row.map((cell) => getExplorerClipboardPlainValue(cell).replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n"),
-    html: `<table xmlns:x="urn:schemas-microsoft-com:office:excel" style="border-collapse:collapse">${matrix.map((row, rowIndex) => `<tr>${row.map((cell, columnIndex) => {
+    html: wrapExplorerClipboardHtml(`<table style="border-collapse:collapse">${matrix.map((row, rowIndex) => `<tr>${row.map((cell, columnIndex) => {
       const heading = withHeaders && (rowIndex === 0 || columnIndex === 0);
       return getExplorerClipboardHtmlCell(cell, heading);
-    }).join("")}</tr>`).join("")}</table>`
+    }).join("")}</tr>`).join("")}</table>`)
   };
 }
 
@@ -3505,7 +3512,7 @@ function copyExplorerEntireView() {
       : cell.textContent.trim();
     return value.replace(/[\t\r\n]+/g, " ");
   }).join("\t"));
-  return writeExplorerClipboard({ plain: rows.join("\n"), html: clone.outerHTML });
+  return writeExplorerClipboard({ plain: rows.join("\n"), html: wrapExplorerClipboardHtml(clone.outerHTML) });
 }
 
 function buildExplorerCellRangeSummary(cells) {
